@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Img, Card, slug } from '../../ui';
 import { useDb } from '../../services/api';
+import AccountGuide from '../../components/AccountGuide';
 
 const HERO = 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2000&q=85';
 const categories = [
@@ -39,6 +40,7 @@ export function Welcome() {
           {availableCategories.map((category, index) => <Link key={category} to={`/categories/${slug(category)}`}><span>{String(index + 1).padStart(2, '0')}</span>{category}</Link>)}
         </nav>
         <div className="home-actions"><Link className="home-button" to="/marketplace">Explore the collection <span>↗</span></Link><Link className="home-text-link" to="/seller/sign-up">For design studios <span>↗</span></Link></div>
+        <AccountGuide/>
       </div>
       <div className="home-hero-index"><span>GI / 001</span><span>Design for living, thoughtfully.</span></div>
       <a className="home-scroll" href="#browse"><span /> Scroll to explore</a>
