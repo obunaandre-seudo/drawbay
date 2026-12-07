@@ -19,7 +19,7 @@ Build and run the included Docker image behind a TLS reverse proxy. Keep Postgre
 
 Import the repository with the project root as the **Root Directory** and **Vite** as the framework preset. The included `vercel.json` sends frontend routes to the Vite-built SPA and `/api/*` requests to the Express serverless function. Vercel uses `npm run build` and `dist` for the frontend.
 
-For the storefront and core API, set `DATABASE_URL` and `JWT_SECRET` (32+ random characters). Use a managed PostgreSQL database and set `DATABASE_SSL=true` when its provider requires TLS. The function applies the SQL schema on its first API request after a cold start. Admin, email, payment, and object-storage settings are optional; the related features stay unavailable until configured. The initial admin account is seeded only when both `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set.
+For the storefront and core API, set `DATABASE_URL` and `JWT_SECRET` (32+ random characters). Use a managed PostgreSQL database and set `DATABASE_SSL=true` when its provider requires TLS. The function applies the SQL schema on its first API request after a cold start. Admin, email, payment, and object-storage settings are optional; the related features stay unavailable until configured. The admin account is created or updated from `ADMIN_EMAIL` and `ADMIN_PASSWORD` at startup. To reset its password, update those deployment secrets and redeploy. The configured email must not belong to a buyer or seller account.
 
 Vercel project settings:
 
