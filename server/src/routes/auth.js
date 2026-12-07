@@ -4,6 +4,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { query, transaction, hash, check, sign, safeUser, log } from '../lib.js';
 import { wrap, need, bad } from '../middleware.js';
 import { issueToken } from '../mail.js';
+import { isReferralCode, normalizeReferralCode } from '../referrals.js';
 
 const emailPattern = /^\S+@\S+\.\S+$/;
 const baseUrl = () => process.env.APP_URL || 'http://localhost:5173';
@@ -54,6 +55,7 @@ export default function authRoutes(app) {
     const name = `${firstName} ${lastName}`.trim();
     const email = clean(body.email, 500).toLowerCase();
     const password = String(body.password || '');
+    const referralCode = normalizeReferralCode(body.referralCode);
     const phone = clean(body.phone, 40), country = clean(body.country, 100), city = clean(body.city, 100);
     const professionalTitle = clean(body.professionalTitle, 120), studio = clean(body.studio, 150);
     const yearsExperience = Number(body.yearsExperience);
@@ -62,6 +64,7 @@ export default function authRoutes(app) {
       ? [...new Set(body.specializations.map(value => clean(value, 80)).filter(Boolean))].slice(0, 12) : [];
     const bio = clean(body.bio, 5000), portfolioWebsite = clean(body.portfolioWebsite, 500), linkedinUrl = clean(body.linkedinUrl, 500);
     const portfolioObjectKey = clean(body.portfolioObjectKey, 200);
+    if (referralCode && !isReferralCode(referralCode)) return bad(res, 'Referral code is invalid');
     if (!firstName || firstName.length > 60 || !lastName || lastName.length > 60 || !emailPattern.test(email) || email.length > 254 || !phone || !country || !city) {
       return bad(res, 'Complete your name, a valid email, phone number, country, and city');
     }
@@ -91,9 +94,15 @@ export default function authRoutes(app) {
       }
     }
     const user = await transaction(async client => {
+      let referredById = null;
+      if (referralCode) {
+        const referrer = await client.query('SELECT id FROM users WHERE referral_code=$1', [referralCode]);
+        if (!referrer.rows[0]) return { invalidReferral: true };
+        referredById = referrer.rows[0].id;
+      }
       const { rows } = await client.query(
-        'INSERT INTO users (role,name,email,pass,verified) VALUES (\'seller\',$1,$2,$3,true) ON CONFLICT (email) DO NOTHING RETURNING id,role,name,email',
-        [name, email, hash(password)]
+        'INSERT INTO users (role,name,email,pass,verified,referred_by_id) VALUES (\'seller\',$1,$2,$3,true,$4) ON CONFLICT (email) DO NOTHING RETURNING id,role,name,email,referral_code',
+        [name, email, hash(password), referredById]
       );
       const created = rows[0];
       if (!created) return null;
@@ -110,8 +119,9 @@ export default function authRoutes(app) {
       await log(email, 'Submitted seller application', client);
       return created;
     });
+    if (user?.invalidReferral) return bad(res, 'Referral code is not valid');
     if (!user) return res.status(409).json({ error: 'An account with that email already exists' });
-    res.status(201).json({ message: 'Your application has been submitted for review. We’ll email you when a decision is made.' });
+    res.status(201).json({ message: 'Your application has been submitted for review. We’ll email you when a decision is made.', referralCode: user.referral_code });
   }));
 
   app.get('/api/health', wrap(async (_, res) => {
@@ -128,14 +138,27 @@ export default function authRoutes(app) {
     if (role !== 'buyer') return bad(res, 'Choose a buyer account');
     if (name.length < 2 || name.length > 120 || !emailPattern.test(email) || email.length > 254) return bad(res, 'Enter your name and a valid email');
     if (password.length < 12 || password.length > 256) return bad(res, 'Use a password with at least 12 characters');
-    const { rows } = await query(
-      'INSERT INTO users (role,name,email,pass,verified) VALUES ($1,$2,$3,$4,true) ON CONFLICT (email) DO NOTHING RETURNING id,role,name,email,verified',
-      [role, name, email, hash(password)]
-    );
-    const user = rows[0];
-    if (!user) return res.status(409).json({ error: 'An account with that email already exists' });
-    await log(email, `Registered ${role} account`);
-    res.status(201).json({ message: 'Account created. You can now sign in.' });
+    const referralCode = normalizeReferralCode(req.body?.referralCode);
+    if (referralCode && !isReferralCode(referralCode)) return bad(res, 'Referral code is invalid');
+    const result = await transaction(async client => {
+      let referredById = null;
+      if (referralCode) {
+        const referrer = await client.query('SELECT id FROM users WHERE referral_code=$1', [referralCode]);
+        if (!referrer.rows[0]) return { invalidReferral: true };
+        referredById = referrer.rows[0].id;
+      }
+      const { rows } = await client.query(
+        'INSERT INTO users (role,name,email,pass,verified,referred_by_id) VALUES ($1,$2,$3,$4,true,$5) ON CONFLICT (email) DO NOTHING RETURNING id,role,name,email,verified,referral_code',
+        [role, name, email, hash(password), referredById]
+      );
+      const user = rows[0];
+      if (!user) return null;
+      await log(email, `Registered ${role} account`, client);
+      return user;
+    });
+    if (result?.invalidReferral) return bad(res, 'Referral code is not valid');
+    if (!result) return res.status(409).json({ error: 'An account with that email already exists' });
+    res.status(201).json({ message: 'Account created. You can now sign in.', referralCode: result.referral_code });
   }));
 
   app.post('/api/auth/verify-email', wrap(async (req, res) => {
@@ -160,7 +183,7 @@ export default function authRoutes(app) {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
     const role = req.body?.role;
-    const { rows } = await query('SELECT id,role,name,email,pass,verified FROM users WHERE email=$1', [email]);
+    const { rows } = await query('SELECT id,role,name,email,pass,verified,referral_code FROM users WHERE email=$1', [email]);
     const user = rows[0];
     if (!user || !check(password, user.pass) || (role && role !== user.role)) return res.status(401).json({ error: 'Email or password is incorrect' });
     res.setHeader('Set-Cookie', sessionCookie(sign(user)));

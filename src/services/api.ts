@@ -89,7 +89,7 @@ export async function signIn(role: Role,email: string,password: string) {
   await updateState();
   return result.user;
 }
-export const signUp = (role: Exclude<Role,'admin'>, name: string,email: string,password: string) => request('/auth/register',{method:'POST',body:JSON.stringify({role,name,email,password})});
+export const signUp = (role: Exclude<Role,'admin'>, name: string,email: string,password: string,referralCode='') => request<{message:string;referralCode:string}>('/auth/register',{method:'POST',body:JSON.stringify({role,name,email,password,referralCode})});
 export const uploadSellerPortfolio = async (file: File) => {
   const signed = await request<{key:string;url:string;method:'PUT';headers:Record<string,string>}>('/auth/seller-application/portfolio-url',{
     method:'POST',body:JSON.stringify({name:file.name,contentType:file.type,size:file.size})
@@ -98,7 +98,9 @@ export const uploadSellerPortfolio = async (file: File) => {
   if (!response.ok) throw new ApiError('Portfolio PDF upload failed. Please try again.',response.status);
   return { key:signed.key,name:file.name };
 };
-export const submitSellerApplication = (application: Record<string,unknown>) => request<{message:string}>('/auth/seller-application',{method:'POST',body:JSON.stringify(application)});
+export const submitSellerApplication = (application: Record<string,unknown>) => request<{message:string;referralCode:string}>('/auth/seller-application',{method:'POST',body:JSON.stringify(application)});
+export interface ReferralSummary { code:string; rate:number; invitedUsers:number; earned:number; reversed:number; commissions:Array<{project:string;amount:number;date:string;status:'earned'|'reversed'}> }
+export const getReferrals = () => request<ReferralSummary>('/referrals');
 export const getSellerApplications = () => request<SellerApplication[]>('/admin/seller-applications');
 export const approveSellerApplication = (id:string) => request<{message:string}>(`/admin/seller-applications/${encodeURIComponent(id)}/approve`,{method:'POST',body:'{}'});
 export const rejectSellerApplication = (id:string,reason:string) => request<{message:string}>(`/admin/seller-applications/${encodeURIComponent(id)}/reject`,{method:'POST',body:JSON.stringify({reason})});

@@ -4,9 +4,17 @@ CREATE TABLE IF NOT EXISTS users (
   name text NOT NULL,
   email text NOT NULL UNIQUE,
   pass text NOT NULL,
+  referral_code text NOT NULL DEFAULT upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
+  referred_by_id uuid REFERENCES users(id) ON DELETE SET NULL,
   verified boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code text;
+ALTER TABLE users ALTER COLUMN referral_code SET DEFAULT upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12));
+UPDATE users SET referral_code=upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)) WHERE referral_code IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS users_referral_code_unique_idx ON users(referral_code);
+ALTER TABLE users ALTER COLUMN referral_code SET NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by_id uuid REFERENCES users(id) ON DELETE SET NULL;
 CREATE TABLE IF NOT EXISTS seller_profiles (
   user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   slug text NOT NULL UNIQUE,
@@ -92,6 +100,17 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(payment_id, project_id)
 );
+CREATE TABLE IF NOT EXISTS referral_commissions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+  referrer_id uuid NOT NULL REFERENCES users(id),
+  referred_user_id uuid NOT NULL REFERENCES users(id),
+  amount numeric(14,2) NOT NULL CHECK (amount > 0),
+  status text NOT NULL DEFAULT 'earned' CHECK (status IN ('earned','reversed')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS referral_commissions_referrer_idx ON referral_commissions(referrer_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS refunds (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid NOT NULL UNIQUE REFERENCES orders(id),

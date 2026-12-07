@@ -10,7 +10,7 @@ export const need = (...roles) => wrap(async (req, res, next) => {
   let claims;
   try { claims = jwt.verify(token, SECRET, { issuer: 'drawbay' }); }
   catch { return res.status(401).json({ error: 'Session expired' }); }
-  const { rows } = await query('SELECT id, role, name, email, verified FROM users WHERE id = $1', [claims.sub]);
+  const { rows } = await query('SELECT id, role, name, email, verified, referral_code, referred_by_id FROM users WHERE id = $1', [claims.sub]);
   const user = rows[0];
   if (!user) return res.status(401).json({ error: 'Session expired' });
   if (roles.length && !roles.includes(user.role)) return res.status(403).json({ error: 'Access denied' });

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Logo } from '../../ui';
 import { submitSellerApplication, uploadSellerPortfolio } from '../../services/api';
 
@@ -16,14 +16,14 @@ type Step = typeof steps[number]['slug'];
 type Credentials = {password:string;confirmPassword:string};
 let routeCredentials:Credentials={password:'',confirmPassword:''};
 type Draft = {
-  firstName:string; lastName:string; email:string; phone:string; country:string; city:string;
+  firstName:string; lastName:string; email:string; referralCode:string; phone:string; country:string; city:string;
   professionalTitle:string; studio:string; yearsExperience:string; registrationBody:string; licenseNumber:string;
   specializations:string[]; bio:string; portfolioWebsite:string; linkedinUrl:string;
   portfolioObjectKey:string; portfolioFilename:string;
   declarationAccuracy:boolean; declarationRights:boolean; agreedTerms:boolean;
 };
 const emptyDraft:Draft = {
-  firstName:'',lastName:'',email:'',phone:'',country:'',city:'',professionalTitle:'',studio:'',
+  firstName:'',lastName:'',email:'',referralCode:'',phone:'',country:'',city:'',professionalTitle:'',studio:'',
   yearsExperience:'',registrationBody:'',licenseNumber:'',specializations:[],bio:'',
   portfolioWebsite:'',linkedinUrl:'',portfolioObjectKey:'',portfolioFilename:'',
   declarationAccuracy:false,declarationRights:false,agreedTerms:false
@@ -57,9 +57,13 @@ function TextInput({label,value,onChange,type='text',required=false,placeholder,
 export default function SellerSignUp() {
   const {step:stepParam} = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const step = (steps.some(item=>item.slug===stepParam) ? stepParam : 'personal') as Step;
   const index = steps.findIndex(item=>item.slug===step);
-  const [draft,setDraft] = useState<Draft>(readDraft);
+  const [draft,setDraft] = useState<Draft>(()=>{
+    const saved=readDraft();
+    return {...saved,referralCode:saved.referralCode||searchParams.get('ref')||''};
+  });
   const [credentials,setCredentials] = useState<Credentials>(routeCredentials);
   const [errors,setErrors] = useState<Record<string,string>>({});
   const [formError,setFormError] = useState('');
@@ -67,6 +71,7 @@ export default function SellerSignUp() {
   const [uploading,setUploading] = useState(false);
   const [savedError,setSavedError] = useState('');
   const [submitted,setSubmitted] = useState(false);
+  const [submittedReferralCode,setSubmittedReferralCode] = useState('');
   const active = steps[index];
 
   useEffect(()=>{
@@ -154,7 +159,8 @@ export default function SellerSignUp() {
     }
     setBusy(true);
     try {
-      await submitSellerApplication({...draft,...credentials,yearsExperience:Number(draft.yearsExperience)});
+      const result=await submitSellerApplication({...draft,...credentials,yearsExperience:Number(draft.yearsExperience)});
+      setSubmittedReferralCode(result.referralCode);
       routeCredentials={password:'',confirmPassword:''};
       setCredentials(routeCredentials);
       localStorage.removeItem(STORAGE_KEY);
@@ -175,6 +181,7 @@ export default function SellerSignUp() {
     <section className="seller-success-card" role="status"><span className="seller-success-icon">✓</span>
       <p className="seller-kicker">APPLICATION RECEIVED</p><h1>Your next chapter starts here.</h1>
       <p>Thank you for applying to join DrawBay. Our team will review your practice and portfolio. You’ll receive an update in your DrawBay account when a decision is made.</p>
+      <p>Your referral code is <strong>{submittedReferralCode}</strong>. Share it to earn 2% on confirmed plan purchases from people you refer.</p>
       <div className="seller-status-note"><b>Under review</b><span>Your seller account stays safely on hold until our team approves it.</span></div>
       <Link className="seller-secondary-link" to="/">Return to DrawBay <span aria-hidden="true">↗</span></Link>
     </section>
@@ -213,6 +220,7 @@ export default function SellerSignUp() {
             <TextInput label="First name" value={draft.firstName} onChange={setText('firstName')} required autoComplete="given-name"/>{fieldError('firstName')}
             <TextInput label="Last name" value={draft.lastName} onChange={setText('lastName')} required autoComplete="family-name"/>{fieldError('lastName')}
             <TextInput label="Email address" type="email" value={draft.email} onChange={setText('email')} required autoComplete="email" placeholder="you@studio.com"/>{fieldError('email')}
+            <TextInput label="Referral code (optional)" value={draft.referralCode} onChange={setText('referralCode')} placeholder="Enter the code you were given"/>
             <TextInput label="Phone number" type="tel" value={draft.phone} onChange={setText('phone')} required autoComplete="tel" placeholder="+1 555 000 0000"/>{fieldError('phone')}
             <TextInput label="Country" value={draft.country} onChange={setText('country')} required autoComplete="country-name"/>{fieldError('country')}
             <TextInput label="City" value={draft.city} onChange={setText('city')} required autoComplete="address-level2"/>{fieldError('city')}
@@ -253,7 +261,7 @@ export default function SellerSignUp() {
           </div>}
           {step==='review'&&<div className="seller-review">
             <div className="seller-review-section"><div className="seller-review-heading"><h3>Personal information</h3><button type="button" onClick={()=>navigate('/seller/sign-up/personal')}>Edit</button></div><dl>
-              {reviewRow('Name',`${draft.firstName} ${draft.lastName}`)}{reviewRow('Email',draft.email)}{reviewRow('Phone',draft.phone)}{reviewRow('Location',[draft.city,draft.country].filter(Boolean).join(', '))}
+              {reviewRow('Name',`${draft.firstName} ${draft.lastName}`)}{reviewRow('Email',draft.email)}{reviewRow('Phone',draft.phone)}{reviewRow('Location',[draft.city,draft.country].filter(Boolean).join(', '))}{reviewRow('Referral code',draft.referralCode)}
             </dl></div>
             <div className="seller-review-section"><div className="seller-review-heading"><h3>Professional profile</h3><button type="button" onClick={()=>navigate('/seller/sign-up/professional')}>Edit</button></div><dl>
               {reviewRow('Title',draft.professionalTitle)}{reviewRow('Practice',draft.studio)}{reviewRow('Experience',draft.yearsExperience?`${draft.yearsExperience} years`:undefined)}

@@ -17,8 +17,8 @@ export function PublicLayout() {
   <footer className="foot"><div><Logo/><p>The marketplace for architectural plans.</p></div><div><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><Link to="/refund-policy">Refunds</Link><Link to="/seller-agreement">Seller agreement</Link></div><div><Link to="/seller/sign-in">Seller sign-in</Link><Link to="/buyer/sign-in">Buyer sign-in</Link><Link to="/admin/sign-in">Admin</Link></div></footer></>;
 }
 const NAV:Record<Role,[string,string][]> = {
- buyer:[['dashboard','Overview'],['purchases','Purchases'],['downloads','Downloads'],['profile','Profile'],['notifications','Notifications'],['support','Support']],
- seller:[['dashboard','Overview'],['projects','My projects'],['projects/new','Upload project'],['sales','Sales'],['orders','Orders'],['earnings','Earnings'],['payouts','Payouts'],['analytics','Analytics'],['profile','Profile'],['settings','Settings'],['notifications','Notifications']],
+ buyer:[['dashboard','Overview'],['purchases','Purchases'],['downloads','Downloads'],['referrals','Referrals'],['profile','Profile'],['notifications','Notifications'],['support','Support']],
+ seller:[['dashboard','Overview'],['projects','My projects'],['projects/new','Upload project'],['sales','Sales'],['orders','Orders'],['earnings','Earnings'],['payouts','Payouts'],['analytics','Analytics'],['referrals','Referrals'],['profile','Profile'],['settings','Settings'],['notifications','Notifications']],
  admin:[['dashboard','Dashboard'],['reviews','Review queue'],['projects','Projects'],['sellers','Sellers'],['buyers','Buyers'],['orders','Orders'],['upload-fees','Upload fees'],['transactions','Transactions'],['commissions','Commissions'],['payouts','Payouts'],['refunds','Refunds'],['categories','Categories'],['content','Content'],['support','Support'],['settings','Settings'],['audit-log','Audit log'],['profile','Profile']] };
 export function DashLayout({role}:{role:Role}) {
   const db=useDb(); const [o,setO]=useState(false); const loc=useLocation();

@@ -19,7 +19,7 @@ export const check = (password, encoded) => {
   return crypto.timingSafeEqual(Buffer.from(key, 'hex'), crypto.scryptSync(password, salt, 64));
 };
 export const log = async (who, what, client = null) => (client || { query }).query('INSERT INTO audit (who, what) VALUES ($1, $2)', [who, what]);
-export const safeUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, verified: u.verified });
+export const safeUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, verified: u.verified, referralCode: u.referral_code });
 export const sign = u => jwt.sign({ sub: u.id, role: u.role }, SECRET, { expiresIn: '8h', issuer: 'drawbay' });
 export const projectOut = p => ({
   id: p.id, slug: p.slug, title: p.title, desc: p.description, category: p.category, style: p.style,

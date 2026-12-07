@@ -45,6 +45,7 @@ const BuyerDownloads = lazy(() => import('./pages/buyer/Downloads'));
 const BuyerProfile = lazy(() => import('./pages/buyer/Profile'));
 const BuyerNotifications = lazy(() => import('./pages/buyer/Notifications'));
 const BuyerSupport = lazy(() => import('./pages/buyer/Support'));
+const AccountReferrals = lazy(() => import('./pages/account/Referrals'));
 const SellerOnboarding = lazy(() => import('./pages/seller/Onboarding'));
 const SellerProfileSetup = lazy(() => import('./pages/seller/ProfileSetup'));
 const SellerDashboard = lazy(() => import('./pages/seller/Dashboard'));
@@ -138,6 +139,7 @@ export default function App() { return <BrowserRouter><Suspense fallback={<PageL
     <Route path="profile" element={<BuyerProfile/>}/>
     <Route path="notifications" element={<BuyerNotifications/>}/>
     <Route path="support" element={<BuyerSupport/>}/>
+    <Route path="referrals" element={<AccountReferrals/>}/>
   </Route>
   <Route path="/seller" element={<DashLayout role="seller"/>}>
     <Route path="onboarding" element={<SellerOnboarding/>}/>
@@ -159,6 +161,7 @@ export default function App() { return <BrowserRouter><Suspense fallback={<PageL
     <Route path="profile" element={<SellerProfile/>}/>
     <Route path="settings" element={<SellerSettings/>}/>
     <Route path="notifications" element={<SellerNotifications/>}/>
+    <Route path="referrals" element={<AccountReferrals/>}/>
   </Route>
   <Route path="/admin" element={<DashLayout role="admin"/>}>
     <Route path="dashboard" element={<AdminDashboard/>}/>

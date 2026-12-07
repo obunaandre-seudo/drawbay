@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { query, transaction, log } from '../lib.js';
+import { REFERRAL_RATE } from '../referrals.js';
 import { wrap, need, approvedSeller, bad } from '../middleware.js';
 
 const paystackKey = () => process.env.PAYSTACK_SECRET_KEY;
@@ -63,6 +64,17 @@ async function fulfill(reference) {
       await client.query(`INSERT INTO orders (payment_id,buyer_id,project_id,seller_id,amount,commission)
         VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (payment_id,project_id) DO NOTHING`,
       [current.id, current.user_id, item.projectId, item.sellerId, item.unitPrice * item.qty, item.unitPrice * item.qty * Number(current.metadata?.commissionRate ?? 0.15)]);
+    }
+    const rewards = await client.query(`INSERT INTO referral_commissions (order_id,referrer_id,referred_user_id,amount)
+      SELECT o.id,u.referred_by_id,o.buyer_id,ROUND(o.amount * $2::numeric,2)
+      FROM orders o JOIN users u ON u.id=o.buyer_id
+      WHERE o.payment_id=$1 AND u.referred_by_id IS NOT NULL AND ROUND(o.amount * $2::numeric,2)>0
+      ON CONFLICT (order_id) DO NOTHING RETURNING referrer_id,amount`, [current.id, REFERRAL_RATE]);
+    if (rewards.rows.length) {
+      const totalCents = rewards.rows.reduce((sum,row) => sum + Math.round(Number(row.amount) * 100), 0);
+      const total = (totalCents / 100).toFixed(2);
+      await client.query('INSERT INTO notifications (user_id,message) VALUES ($1,$2)',
+        [rewards.rows[0].referrer_id, 'You earned NGN ' + total + ' in referral rewards from confirmed plan purchases.']);
     }
     await client.query('DELETE FROM cart_items WHERE buyer_id=$1 AND project_id=ANY($2::uuid[])', [current.user_id, items.map(x => x.projectId)]);
     await client.query('INSERT INTO notifications (user_id,message) VALUES ($1,$2)',[current.user_id,'Your project purchase is confirmed. Download your files from Purchases.']);
@@ -144,6 +156,7 @@ export default function paymentRoutes(app) {
         const {rows}=await client.query(`UPDATE refunds SET status=$1,updated_at=now() WHERE provider_id=$2 RETURNING order_id,payment_id`,[status,String(event.data.id)]);
         if(rows[0]&&status==='processed'){
           await client.query("UPDATE orders SET status='refunded' WHERE id=$1",[rows[0].order_id]);
+          await client.query("UPDATE referral_commissions SET status='reversed' WHERE order_id=$1 AND status='earned'",[rows[0].order_id]);
           await client.query('INSERT INTO audit (who,what) VALUES ($1,$2)',['Paystack webhook',`Refund processed for order ${rows[0].order_id}`]);
         }
       });
