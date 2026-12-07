@@ -70,8 +70,8 @@ export default function SellerSignUp() {
   const [busy,setBusy] = useState(false);
   const [uploading,setUploading] = useState(false);
   const [savedError,setSavedError] = useState('');
-  const [submitted,setSubmitted] = useState(false);
-  const [submittedReferralCode,setSubmittedReferralCode] = useState('');
+
+
   const active = steps[index];
 
   useEffect(()=>{
@@ -160,11 +160,11 @@ export default function SellerSignUp() {
     setBusy(true);
     try {
       const result=await submitSellerApplication({...draft,...credentials,yearsExperience:Number(draft.yearsExperience)});
-      setSubmittedReferralCode(result.referralCode);
+
       routeCredentials={password:'',confirmPassword:''};
       setCredentials(routeCredentials);
       localStorage.removeItem(STORAGE_KEY);
-      setSubmitted(true);
+      navigate('/seller/dashboard',{replace:true,state:{accountCreated:true,referralCode:result.referralCode}});
       setFormError('');
       setSavedError('');
     } catch(error) {
@@ -175,17 +175,6 @@ export default function SellerSignUp() {
     ? draft.specializations.filter(item=>item!==value) : [...draft.specializations,value]);
   const fieldError = (key:string) => errors[key]&&<small className="seller-error" role="alert">{errors[key]}</small>;
   const reviewRow = (label:string,value:string|number|undefined) => <div className="seller-review-row" key={label}><dt>{label}</dt><dd>{value||'Not provided'}</dd></div>;
-
-  if (submitted) return <main className="seller-apply seller-apply-success">
-    <div className="seller-apply-top"><Link to="/" aria-label="DrawBay home"><Logo/></Link><Link to="/seller/sign-in">Already have an account? Sign in</Link></div>
-    <section className="seller-success-card" role="status"><span className="seller-success-icon">✓</span>
-      <p className="seller-kicker">APPLICATION RECEIVED</p><h1>Your next chapter starts here.</h1>
-      <p>Thank you for applying to join DrawBay. Our team will review your practice and portfolio. You’ll receive an update in your DrawBay account when a decision is made.</p>
-      <p>Your referral code is <strong>{submittedReferralCode}</strong>. Share it to earn 2% on confirmed plan purchases from people you refer.</p>
-      <div className="seller-status-note"><b>Under review</b><span>Your seller account stays safely on hold until our team approves it.</span></div>
-      <Link className="seller-secondary-link" to="/">Return to DrawBay <span aria-hidden="true">↗</span></Link>
-    </section>
-  </main>;
 
   return <main className="seller-apply">
     <header className="seller-apply-top"><Link to="/" aria-label="DrawBay home"><Logo/></Link>

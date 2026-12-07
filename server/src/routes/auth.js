@@ -101,7 +101,7 @@ export default function authRoutes(app) {
         referredById = referrer.rows[0].id;
       }
       const { rows } = await client.query(
-        'INSERT INTO users (role,name,email,pass,verified,referred_by_id) VALUES (\'seller\',$1,$2,$3,true,$4) ON CONFLICT (email) DO NOTHING RETURNING id,role,name,email,referral_code',
+        'INSERT INTO users (role,name,email,pass,verified,referred_by_id) VALUES (\'seller\',$1,$2,$3,true,$4) ON CONFLICT (email) DO NOTHING RETURNING id,role,name,email,verified,referral_code',
         [name, email, hash(password), referredById]
       );
       const created = rows[0];
@@ -121,7 +121,8 @@ export default function authRoutes(app) {
     });
     if (user?.invalidReferral) return bad(res, 'Referral code is not valid');
     if (!user) return res.status(409).json({ error: 'An account with that email already exists' });
-    res.status(201).json({ message: 'Your application has been submitted for review. We’ll email you when a decision is made.', referralCode: user.referral_code });
+    res.setHeader('Set-Cookie', sessionCookie(sign(user)));
+    res.status(201).json({ message: 'Your application has been submitted for review.', referralCode: user.referral_code, user: safeUser(user) });
   }));
 
   app.get('/api/health', wrap(async (_, res) => {
@@ -158,7 +159,8 @@ export default function authRoutes(app) {
     });
     if (result?.invalidReferral) return bad(res, 'Referral code is not valid');
     if (!result) return res.status(409).json({ error: 'An account with that email already exists' });
-    res.status(201).json({ message: 'Account created. You can now sign in.', referralCode: result.referral_code });
+    res.setHeader('Set-Cookie', sessionCookie(sign(result)));
+    res.status(201).json({ message: 'Account created.', referralCode: result.referral_code, user: safeUser(result) });
   }));
 
   app.post('/api/auth/verify-email', wrap(async (req, res) => {

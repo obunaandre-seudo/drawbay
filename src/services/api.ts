@@ -74,11 +74,10 @@ export const getProjectBySlug = async (slug?: string) => {
 };
 export const searchProjects = async (q: string) => request<Project[]>(`/projects?q=${encodeURIComponent(q)}`);
 
-export async function signIn(role: Role,email: string,password: string) {
+async function finishSignIn(user: {role:Role}) {
   const guestCart = sessionStorage.getItem('drawbay:guest-cart');
   const guestWishlist = sessionStorage.getItem('drawbay:guest-wishlist');
-  const result = await request<{user:{role:Role}}>('/auth/login',{method:'POST',body:JSON.stringify({role,email,password})});
-  if (result.user.role === 'buyer') {
+  if (user.role === 'buyer') {
     if (guestCart) {
       try { const valid=JSON.parse(guestCart).filter((x:any)=>db.projects.some(p=>p.id===x.id&&p.status==='published')); await request('/cart',{method:'PUT',body:JSON.stringify({items:valid})}); }
       catch(error){ console.warn('Some guest cart items were unavailable after sign-in',error); }
@@ -87,9 +86,17 @@ export async function signIn(role: Role,email: string,password: string) {
   }
   sessionStorage.removeItem('drawbay:guest-cart'); sessionStorage.removeItem('drawbay:guest-wishlist');
   await updateState();
-  return result.user;
+  return user;
 }
-export const signUp = (role: Exclude<Role,'admin'>, name: string,email: string,password: string,referralCode='') => request<{message:string;referralCode:string}>('/auth/register',{method:'POST',body:JSON.stringify({role,name,email,password,referralCode})});
+export async function signIn(role: Role,email: string,password: string) {
+  const result = await request<{user:{role:Role}}>('/auth/login',{method:'POST',body:JSON.stringify({role,email,password})});
+  return finishSignIn(result.user);
+}
+export async function signUp(role: Exclude<Role,'admin'>, name: string,email: string,password: string,referralCode='') {
+  const result = await request<{message:string;referralCode:string;user:{role:Role}}>('/auth/register',{method:'POST',body:JSON.stringify({role,name,email,password,referralCode})});
+  await finishSignIn(result.user);
+  return result;
+}
 export const uploadSellerPortfolio = async (file: File) => {
   const signed = await request<{key:string;url:string;method:'PUT';headers:Record<string,string>}>('/auth/seller-application/portfolio-url',{
     method:'POST',body:JSON.stringify({name:file.name,contentType:file.type,size:file.size})
@@ -98,7 +105,11 @@ export const uploadSellerPortfolio = async (file: File) => {
   if (!response.ok) throw new ApiError('Portfolio PDF upload failed. Please try again.',response.status);
   return { key:signed.key,name:file.name };
 };
-export const submitSellerApplication = (application: Record<string,unknown>) => request<{message:string;referralCode:string}>('/auth/seller-application',{method:'POST',body:JSON.stringify(application)});
+export async function submitSellerApplication(application: Record<string,unknown>) {
+  const result = await request<{message:string;referralCode:string;user:{role:Role}}>('/auth/seller-application',{method:'POST',body:JSON.stringify(application)});
+  await finishSignIn(result.user);
+  return result;
+}
 export interface ReferralSummary { code:string; rate:number; invitedUsers:number; earned:number; reversed:number; commissions:Array<{project:string;amount:number;date:string;status:'earned'|'reversed'}> }
 export const getReferrals = () => request<ReferralSummary>('/referrals');
 export const getSellerApplications = () => request<SellerApplication[]>('/admin/seller-applications');
