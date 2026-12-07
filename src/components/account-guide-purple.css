@@ -1,0 +1,147 @@
+/* Purple field guide styling: loaded only by the account tour. */
+.account-guide-backdrop{background:rgba(26,22,54,.68);backdrop-filter:blur(12px)}
+.account-guide-dialog{overflow:hidden;border:1px solid rgba(103,89,238,.24);border-radius:26px;background:#faf9ff;color:#24233a;box-shadow:0 32px 100px rgba(23,19,58,.38),0 0 0 8px rgba(167,151,255,.08)}
+.account-guide-topbar{min-height:72px;border-bottom:1px solid rgba(103,89,238,.14);background:linear-gradient(100deg,#f0edff,#fff 72%)}
+.account-guide-brand-mark{background:linear-gradient(145deg,#6759ee,#a492ff);box-shadow:0 7px 18px rgba(103,89,238,.28)}
+.account-guide-brand b{color:#302b63}
+.account-guide-brand small{color:#777391}
+.account-guide-role-tag,.account-guide-kicker{color:#6759ee}
+.account-guide-role-tag{border-color:#ded9ff;background:#f2efff}
+.account-guide-change,.account-guide-close{border-color:#ded9ff;background:#fff;color:#5146bd}
+.account-guide-change:hover,.account-guide-close:hover{border-color:#a99cff;background:#f2efff;color:#4036a6}
+.account-guide-intro,.account-guide-content{background:radial-gradient(ellipse at 9% 8%,rgba(143,124,255,.13),transparent 32%),#fbfaff}
+.account-guide-intro-copy h2,.account-guide-copy h2{color:#292644;font-family:Fraunces,Georgia,serif;letter-spacing:-.055em}
+.account-guide-intro-copy h2{max-width:620px;font-size:clamp(2.5rem,4.6vw,4.4rem);line-height:.98}
+.account-guide-intro-copy p,.account-guide-description{color:#64627b;line-height:1.75}
+.account-guide-intro-footer,.account-guide-copy-bottom{color:#85829e}
+.account-guide-intro-footer i,.account-guide-step-count i{background:#b1a5ff}
+.account-guide-marquee{max-width:100%;overflow:hidden;margin:22px 0 0;padding:10px 0;border-block:1px solid rgba(103,89,238,.15);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.account-guide-marquee-track{display:flex;width:max-content;align-items:center;gap:19px;animation:account-guide-marquee 24s linear infinite;color:#5748c7;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.account-guide-marquee-track i{color:#ad9dff;font-size:.78rem;font-style:normal}
+.account-guide-marquee:hover .account-guide-marquee-track{animation-play-state:paused}
+.account-guide-path{border:1px solid rgba(103,89,238,.2);border-radius:18px;background:rgba(255,255,255,.84);box-shadow:0 10px 28px rgba(59,48,134,.08);transition:transform .25s,border-color .25s,box-shadow .25s,background .25s}
+.account-guide-path:hover{transform:translateY(-4px);border-color:#9b8cff;background:#fff;box-shadow:0 18px 36px rgba(76,62,174,.17)}
+.account-guide-path-no{color:#817ca2}
+.account-guide-path-title{color:#292644}
+.account-guide-path-title b{color:#7263f1}
+.account-guide-path>span:last-child{color:#6f6c85}
+.account-guide-preview{background:linear-gradient(145deg,#efedff,#f8f7ff)}
+.account-guide-figure{filter:drop-shadow(0 14px 20px rgba(59,48,134,.1))}
+.account-guide-shot-label{color:#7b7699}
+.account-guide-stage{border-color:#d9d3ff;border-radius:14px;background:linear-gradient(135deg,#f7f5ff,#ece9ff);box-shadow:0 0 0 5px rgba(103,89,238,.055)}
+.guide-browser{border-color:#dcd8f5;border-radius:10px;box-shadow:0 8px 24px rgba(45,39,99,.13)}
+.guide-browser-bar{background:#f3f1ff}
+.guide-browser-url{border-color:#e2def8;background:#fff;color:#777391}
+.guide-browser-dots i:first-child{background:#a79aff}
+.guide-browser-dots i:nth-child(2){background:#c2b7ff}
+.guide-browser-dots i:nth-child(3){background:#ded9ff}
+.guide-arrow path{stroke:#806eff;filter:drop-shadow(0 1px 2px rgba(42,32,115,.28))}
+.guide-arrow marker path{fill:#806eff}
+.guide-arrow-label{border-color:rgba(255,255,255,.8);background:rgba(49,40,130,.92);color:#fff}
+.guide-arrow-label b,.account-guide-annotation>span{color:#c8bdff}
+.guide-target{border-color:#806eff;box-shadow:0 0 0 4px rgba(128,110,255,.2);animation:guide-purple-pulse 2s ease-in-out infinite}
+.account-guide-annotation{border-left-color:#7766f3;background:rgba(255,255,255,.85)}
+.account-guide-annotation p{color:#66627f}
+.account-guide-copy{background:#fbfaff}
+.account-guide-step-count{color:#817c9c}
+.account-guide-tip{border-color:#e1dcff;border-radius:13px;background:#f1efff}
+.account-guide-tip>span{color:#7564ed}
+.account-guide-tip p{color:#615e7c}
+.account-guide-controls{border-top-color:rgba(103,89,238,.16);background:#f4f2ff}
+.account-guide-prev,.account-guide-next{border-color:#d9d4f6;border-radius:999px;color:#514c70}
+.account-guide-prev:hover,.account-guide-next:hover{border-color:#a99cff;background:#ebe8ff;color:#4338aa}
+.account-guide-next{border-color:#6759ee;background:linear-gradient(115deg,#6759ee,#8978ff);color:#fff;box-shadow:0 8px 18px rgba(103,89,238,.2)}
+.account-guide-next:hover{border-color:#7869fb;background:linear-gradient(115deg,#7567fa,#9b8cff);color:#fff}
+.account-guide-progress button span{background:#d6d1f4}
+.account-guide-progress button.complete span{background:#ac9fff}
+.account-guide-progress button.active span{background:#6759ee}
+.account-guide-progress button:focus-visible,.account-guide-path:focus-visible,.account-guide-controls button:focus-visible,.account-guide-close:focus-visible,.account-guide-change:focus-visible{outline:3px solid #9282ff;outline-offset:3px}
+.account-guide-intro,.account-guide-content{animation:account-guide-purple-enter .45s cubic-bezier(.2,.75,.2,1) both}
+.account-guide-copy h2{animation:account-guide-title-in .42s cubic-bezier(.2,.75,.2,1) both}
+.guide-screen-choice{background:linear-gradient(145deg,#7770d9,#37305e 70%,#24223b);color:#fff}
+.guide-screen-choice .guide-mock-eyebrow{color:#d5ceff}
+.guide-screen-choice>h3,.guide-screen-choice>p{color:#fff}
+.guide-choice-card{border-color:rgba(181,168,255,.42);border-radius:10px;background:rgba(255,255,255,.95)}
+.guide-choice-card>b{color:#302b63}
+.guide-choice-card>small{color:#716c8c}
+.guide-choice-art{background:linear-gradient(145deg,#eeeaff,#b4aaff)}
+.guide-mock-button-dark{background:linear-gradient(115deg,#6759ee,#8978ff);color:#fff}
+.guide-mock-button-dark:hover{background:#5143d0}
+.guide-screen-dashboard,.guide-market-screen,.guide-project-screen,.guide-download-screen,.guide-wishlist-screen,.guide-checkout-screen,.guide-upload-screen,.guide-sales-screen{color:#292644}
+.guide-dash-sidebar{background:#f4f2ff;border-right-color:#e4e0ff}
+.guide-dash-sidebar>b,.guide-dash-top>b{color:#463aaf}
+.guide-dash-sidebar>small,.guide-dash-sidebar>span.active{color:#6759ee}
+.guide-dash-sidebar>span.active{border-left-color:#7565f2;background:#eae7ff}
+.guide-dash-notice{border-color:#d9d2ff;background:#f2efff;color:#554ba2}
+.guide-dash-notice strong{color:#40358f}
+.guide-dash-stats>span,.guide-market-cards>div,.guide-download-row,.guide-wishlist-cards>div,.guide-checkout-item,.guide-upload-row,.guide-sales-summary>span{border-color:#e4e0fa;border-radius:8px;background:#fff}
+.guide-dash-stats b,.guide-market-cards>div>b,.guide-project-info>h3,.guide-download-screen>h3,.guide-wishlist-screen>h3,.guide-checkout-screen>h3,.guide-upload-screen>h3,.guide-sales-screen>h3{color:#332d62}
+.guide-market-filters span:first-child,.guide-project-specs span{border-color:#d6d0ff;background:#f2efff;color:#564bb8}
+.guide-house-art{background:linear-gradient(155deg,#ddd8ff 0 34%,#aaa0eb 35% 58%,#7165b8 59%)}
+.guide-interior-art{background:linear-gradient(135deg,#c8b9ed,#eee8ff 50%,#9c92c9)}
+.guide-project-image{background:linear-gradient(140deg,#d7d0ff,#a29ae2 54%,#655da8)}
+.guide-project-buy>b{color:#5144bf}
+.guide-download-row>i{border-color:#dcd7fb;background:#f1efff;color:#6759ee}
+.guide-download-row>strong,.guide-wishlist-cards>div>strong{color:#6759ee}
+.guide-dash-review{border-color:#e3defe;background:#f5f3ff}
+.guide-dash-review b{color:#5549ae}
+.guide-wishlist-screen,.guide-checkout-screen,.guide-upload-screen,.guide-sales-screen{max-width:620px;margin:0 auto}
+.guide-wishlist-screen>h3,.guide-checkout-screen>h3,.guide-upload-screen>h3,.guide-sales-screen>h3{margin:6px 0;font-size:clamp(.9rem,1.6vw,1.35rem)}
+.guide-wishlist-screen>p,.guide-checkout-screen>p{color:#77738f;font-size:clamp(.38rem,.55vw,.47rem)}
+.guide-wishlist-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.guide-wishlist-cards>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:7px}
+.guide-wishlist-cards>div>i{grid-column:1/-1;aspect-ratio:2.1}
+.guide-wishlist-cards>div>span{display:grid;gap:3px;min-width:0}
+.guide-wishlist-cards>div>span>b{overflow:hidden;color:#3e3868;font-size:clamp(.4rem,.6vw,.51rem);text-overflow:ellipsis;white-space:nowrap}
+.guide-wishlist-cards>div>span>small{color:#817d98;font-size:clamp(.33rem,.48vw,.4rem)}
+.guide-wishlist-cards>div>strong{align-self:start;font-size:.75rem}
+.guide-wishlist-action,.guide-upload-action{min-height:24px;margin-top:10px;padding:0 9px;font-size:clamp(.38rem,.57vw,.48rem)}
+.guide-checkout-item{display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px}
+.guide-checkout-thumbnail{width:48px;aspect-ratio:1.25;background:linear-gradient(145deg,#e4dfff,#8575ed)}
+.guide-checkout-item>span{display:grid;gap:3px}
+.guide-checkout-item>span>b{color:#3e3868;font-size:clamp(.4rem,.61vw,.52rem)}
+.guide-checkout-item>span>small{color:#817d98;font-size:clamp(.33rem,.48vw,.4rem)}
+.guide-checkout-item>strong{margin-left:auto;color:#5144bf;font-size:clamp(.42rem,.6vw,.51rem)}
+.guide-checkout-total{display:flex;justify-content:space-between;margin-top:9px;padding:7px 3px;border-top:1px solid #e5e1f9;color:#6b6782;font-size:clamp(.38rem,.56vw,.48rem)}
+.guide-checkout-total>b{color:#393267}
+.guide-checkout-button{display:flex;justify-content:space-between;margin-top:4px;padding:8px 10px;border-radius:6px;background:linear-gradient(115deg,#6759ee,#8978ff);color:#fff;font-size:clamp(.38rem,.57vw,.48rem)}
+.guide-checkout-screen>p{margin-top:7px}
+.guide-upload-screen>.guide-mock-field{margin-top:8px}
+.guide-upload-row{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-top:7px;padding:8px}
+.guide-upload-row>span{display:grid;gap:3px}
+.guide-upload-row>span>b{color:#494275;font-size:clamp(.39rem,.58vw,.48rem)}
+.guide-upload-row>span>small{color:#817d98;font-size:clamp(.33rem,.49vw,.41rem)}
+.guide-upload-row>strong{flex:0 0 auto;color:#6759ee;font-size:clamp(.35rem,.52vw,.44rem)}
+.guide-sales-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
+.guide-sales-summary>span{display:grid;gap:4px;padding:8px}
+.guide-sales-summary small{color:#817d98;font-size:clamp(.33rem,.49vw,.41rem)}
+.guide-sales-summary b{color:#393267;font:500 clamp(.62rem,1vw,.82rem)/1 Fraunces,Georgia,serif}
+.guide-sales-table{margin-top:10px;border:1px solid #e4e0fa;border-radius:7px;background:#fff}
+.guide-sales-table>div{display:grid;grid-template-columns:1.5fr 1fr .5fr;gap:5px;padding:7px;border-bottom:1px solid #eeeafd;font-size:clamp(.32rem,.48vw,.4rem)}
+.guide-sales-table>div:last-child{border-bottom:0}
+.guide-sales-table>div:first-child{color:#817d98;font-size:clamp(.3rem,.43vw,.36rem);letter-spacing:.06em}
+.guide-sales-table>div>span{overflow:hidden;color:#4c466f;text-overflow:ellipsis;white-space:nowrap}
+.guide-sales-table>div>i{color:#7565dc;font-style:normal}
+.guide-sales-table>div>strong{justify-self:end;color:#5144bf}
+@keyframes account-guide-marquee{to{transform:translateX(-50%)}}
+@keyframes account-guide-purple-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes account-guide-title-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes guide-purple-pulse{0%,100%{box-shadow:0 0 0 3px rgba(128,110,255,.16)}50%{box-shadow:0 0 0 7px rgba(128,110,255,.32)}}
+@media(max-width:640px){
+  .account-guide-dialog{background:#fbfaff}
+  .account-guide-topbar{background:#f0edff}
+  .account-guide-intro-copy h2{font-size:clamp(2.15rem,9vw,3.1rem)}
+  .account-guide-marquee{margin-top:12px}
+  .account-guide-marquee-track{gap:12px;font-size:.58rem}
+  .account-guide-path{border-radius:14px}
+  .account-guide-preview{background:transparent}
+  .guide-wishlist-cards{gap:5px}
+  .guide-checkout-thumbnail{width:38px}
+  .guide-upload-row{padding:6px}
+  .guide-sales-table>div{grid-template-columns:1.25fr 1fr .45fr;padding:6px 5px}
+}
+@media(prefers-reduced-motion:reduce){
+  .account-guide-marquee-track{animation:none}
+  .account-guide-intro,.account-guide-content,.account-guide-copy h2{animation:none}
+  .guide-target{animation:none}
+}

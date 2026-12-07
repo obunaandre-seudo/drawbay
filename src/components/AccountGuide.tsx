@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import './account-guide.css';
+import './account-guide-purple.css';
 
 type Role = 'buyer' | 'seller';
-type Screen = 'choose' | 'buyer-form' | 'buyer-ready' | 'buyer-market' | 'buyer-project' | 'buyer-downloads' | 'seller-personal' | 'seller-professional' | 'seller-portfolio' | 'seller-security' | 'seller-review' | 'seller-dashboard';
+type Screen = 'choose' | 'buyer-form' | 'buyer-ready' | 'buyer-market' | 'buyer-wishlist' | 'buyer-project' | 'buyer-checkout' | 'buyer-downloads' | 'seller-personal' | 'seller-professional' | 'seller-portfolio' | 'seller-security' | 'seller-review' | 'seller-dashboard' | 'seller-upload' | 'seller-sales';
 type Slide = {
   kicker: string;
   title: string;
@@ -32,23 +33,37 @@ const buyerSlides: Slide[] = [
   },
   {
     kicker: '03 / FIND YOUR PLAN',
-    title: 'Browse work from independent studios.',
-    copy: 'Explore architectural plans and professional design files. Use project categories and details to find a good fit.',
-    note: 'Open a project to see its description, specifications, seller, price, and included files.',
+    title: 'Explore plans from independent designers.',
+    copy: 'Browse architectural plans and design files. Use categories to narrow your search, then open projects that catch your eye.',
+    note: 'Each project page shows its description, details, price, and included files.',
     screen: 'buyer-market', route: '/marketplace', annotation: 'Browse plans and open a project that interests you.', target: [66, 56]
   },
   {
-    kicker: '04 / CHECK THE DETAILS',
-    title: 'Know what is included before checkout.',
+    kicker: '04 / SAVE YOUR FAVORITES',
+    title: 'Keep good ideas close by.',
+    copy: 'Tap the heart on a project to save it to your wishlist. Revisit your saved projects while you compare options.',
+    note: 'Your wishlist is available from the main navigation.',
+    screen: 'buyer-wishlist', route: '/wishlist', annotation: 'Saved projects stay together in your wishlist.', target: [75, 66]
+  },
+  {
+    kicker: '05 / CHECK THE DETAILS',
+    title: 'See what comes with each project.',
     copy: 'Review project specifications and deliverables, then add the plan to your cart when you are ready.',
-    note: 'Free concept samples are labeled. They are not permit or construction documents.',
+    note: 'Read the project notes before buying. Free concept samples are labeled.',
     screen: 'buyer-project', route: '/projects/sample-home', annotation: 'Review the project before adding it to your cart.', target: [78, 81]
   },
   {
-    kicker: '05 / YOUR PURCHASES',
-    title: 'Pay securely, then get your files.',
-    copy: 'Continue from your cart to secure checkout. Once payment is confirmed, your purchased files appear in your account downloads.',
-    note: 'Return to your downloads page whenever you need your files.',
+    kicker: '06 / CHECKOUT',
+    title: 'Review your cart before you pay.',
+    copy: 'Check the items and total in your cart, then follow the checkout steps to complete your order.',
+    note: 'After payment is confirmed, your project files appear in Downloads.',
+    screen: 'buyer-checkout', route: '/checkout', annotation: 'Review the order total and continue through checkout.', target: [74, 80]
+  },
+  {
+    kicker: '07 / YOUR DOWNLOADS',
+    title: 'Find your purchased files again.',
+    copy: 'DrawBay keeps files from confirmed orders in your account Downloads area, ready when you need them.',
+    note: 'Sign in and return to Downloads to open your files.',
     screen: 'buyer-downloads', route: '/buyer/downloads', annotation: 'Open purchased files from Downloads.', target: [67, 67]
   }
 ];
@@ -91,10 +106,24 @@ const sellerSlides: Slide[] = [
   },
   {
     kicker: '06 / YOUR SELLER DASHBOARD',
-    title: 'You are in. Your review is underway.',
-    copy: 'After you submit, you are signed in and taken to your seller dashboard. Your referral code appears in the dashboard welcome notice while the team reviews your studio.',
-    note: 'Project uploads unlock after seller approval. You will see an update in your account when there is a decision.',
+    title: 'Track your application from your dashboard.',
+    copy: 'After you submit, you can sign in and follow your application status from your seller dashboard. Your referral code is there too.',
+    note: 'Project uploads open after your seller profile is approved.',
     screen: 'seller-dashboard', route: '/seller/dashboard', annotation: 'Your referral code is ready while your application is reviewed.', target: [74, 66]
+  },
+  {
+    kicker: '07 / ADD A PROJECT',
+    title: 'Prepare a listing for your design.',
+    copy: 'After approval, start a project listing with its title, description, category, price, and files for buyers.',
+    note: 'Check the listing details and files before you submit it for review.',
+    screen: 'seller-upload', route: '/seller/projects/new', annotation: 'Build a clear listing with the project details and files.', target: [68, 72]
+  },
+  {
+    kicker: '08 / FOLLOW YOUR SALES',
+    title: 'Keep an eye on orders and earnings.',
+    copy: 'The Sales and orders page brings your project orders, payment status, commission, and estimated net together.',
+    note: 'Your seller area also includes tools for projects, payouts, and account settings.',
+    screen: 'seller-sales', route: '/seller/sales', annotation: 'See order status and estimated net for each sale.', target: [70, 68]
   }
 ];
 
@@ -135,6 +164,12 @@ function ScreenContent({ screen }: { screen: Screen }) {
     <div className="guide-market-cards"><div><i className="guide-house-art"/><b>Courtyard House</b><small>Residential / 3 bedrooms</small><strong>$48</strong></div><div><i className="guide-interior-art"/><b>Quiet Corner Studio</b><small>Interiors / Small spaces</small><strong>$32</strong></div></div>
   </div>;
 
+  if (screen === 'buyer-wishlist') return <div className="guide-wishlist-screen">
+    <div className="guide-dash-top"><b>DRAWBAY</b><span>Marketplace / Wishlist</span><i>A</i></div>
+    <div className="guide-mock-eyebrow">YOUR SAVED IDEAS</div><h3>Wishlist</h3><p>Projects you want to come back to.</p>
+    <div className="guide-wishlist-cards"><div><i className="guide-house-art"/><span><b>Courtyard House</b><small>Residential / 3 bedrooms</small></span><strong>♥</strong></div><div><i className="guide-interior-art"/><span><b>Quiet Corner Studio</b><small>Interiors / Small spaces</small></span><strong>♥</strong></div></div>
+    <span className="guide-mock-button guide-mock-button-dark guide-wishlist-action">Compare saved projects <b>-&gt;</b></span>
+  </div>;
   if (screen === 'buyer-project') return <div className="guide-project-screen">
     <div className="guide-project-image"><span>LIGHT / SPACE / HOME</span><i/></div>
     <div className="guide-project-info"><small>RESIDENTIAL / BY NORTH STUDIO</small><h3>Courtyard House</h3><p>A calm, light-filled home organized around a small garden.</p>
@@ -144,6 +179,14 @@ function ScreenContent({ screen }: { screen: Screen }) {
     </div>
   </div>;
 
+  if (screen === 'buyer-checkout') return <div className="guide-checkout-screen">
+    <div className="guide-dash-top"><b>DRAWBAY</b><span>Cart / Checkout</span><i>A</i></div>
+    <div className="guide-mock-eyebrow">ORDER SUMMARY</div><h3>Your project, ready to order.</h3>
+    <div className="guide-checkout-item"><i className="guide-checkout-thumbnail"/><span><b>Courtyard House</b><small>Project files / digital download</small></span><strong>$48</strong></div>
+    <div className="guide-checkout-total"><span>Order total</span><b>$48</b></div>
+    <div className="guide-checkout-button">Continue to payment <b>-&gt;</b></div>
+    <p>Review your order details before you continue.</p>
+  </div>;
   if (screen === 'buyer-downloads') return <div className="guide-download-screen">
     <div className="guide-dash-top"><b>DRAWBAY</b><span>Overview / Shop / Downloads</span><i>A</i></div>
     <div className="guide-mock-eyebrow">YOUR LIBRARY</div><h3>Purchased files</h3><p>Files from your confirmed orders.</p>
@@ -198,6 +241,21 @@ function ScreenContent({ screen }: { screen: Screen }) {
       <h3>Seller dashboard</h3><div className="guide-dash-stats"><span><small>Gross sales</small><b>$0</b></span><span><small>Net earnings</small><b>$0</b></span></div>
     </section>
   </div>;
+  if (screen === 'seller-upload') return <div className="guide-upload-screen">
+    <div className="guide-dash-top"><b>DRAWBAY</b><span>Seller / New project</span><i>S</i></div>
+    <div className="guide-mock-eyebrow">NEW PROJECT</div><h3>Tell buyers about your design.</h3>
+    <MockField label="Project title" value="A clear, memorable name" compact/>
+    <div className="guide-upload-row"><span><b>Project files</b><small>Add the files included with the project.</small></span><strong>+ Add files</strong></div>
+    <div className="guide-upload-row"><span><b>Preview images</b><small>Show buyers what the project looks like.</small></span><strong>+ Add images</strong></div>
+    <span className="guide-mock-button guide-mock-button-dark guide-upload-action">Save project details <b>-&gt;</b></span>
+  </div>;
+
+  if (screen === 'seller-sales') return <div className="guide-sales-screen">
+    <div className="guide-dash-top"><b>DRAWBAY</b><span>Seller / Sales and orders</span><i>S</i></div>
+    <div className="guide-mock-eyebrow">YOUR STUDIO, IN MOTION</div><h3>Sales and orders</h3>
+    <div className="guide-sales-summary"><span><small>Orders</small><b>12</b></span><span><small>Estimated net</small><b>$684</b></span><span><small>In progress</small><b>2</b></span></div>
+    <div className="guide-sales-table"><div><b>PROJECT</b><b>STATUS</b><b>NET</b></div><div><span>Courtyard House</span><i>Completed</i><strong>$42</strong></div><div><span>Quiet Corner Studio</span><i>Processing</i><strong>$27</strong></div></div>
+  </div>;
 }
 
 function GuideScreenshot({ screen, route, annotation, target }: Pick<Slide, 'screen' | 'route' | 'annotation' | 'target'>) {
@@ -225,60 +283,10 @@ export default function AccountGuide() {
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
   const [index, setIndex] = useState(0);
-  const [musicOn, setMusicOn] = useState(false);
-  const musicRef = useRef<{ context: AudioContext; timer: number; master: GainNode } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const slides = role === 'seller' ? sellerSlides : buyerSlides;
   const slide = role ? slides[index] : null;
-
-  const stopMusic = () => {
-    const track = musicRef.current;
-    if (!track) { setMusicOn(false); return; }
-    window.clearInterval(track.timer);
-    const now = track.context.currentTime;
-    track.master.gain.cancelScheduledValues(now);
-    track.master.gain.setTargetAtTime(0.0001, now, 0.08);
-    musicRef.current = null;
-    setMusicOn(false);
-    window.setTimeout(() => { void track.context.close(); }, 300);
-  };
-
-  const startMusic = async () => {
-    if (musicRef.current || !window.AudioContext) return;
-    let context: AudioContext | null = null;
-    try {
-      context = new window.AudioContext();
-      await context.resume();
-      const master = context.createGain();
-      master.gain.value = 0.58;
-      master.connect(context.destination);
-      const chords = [[130.81, 164.81, 196, 261.63], [110, 146.83, 174.61, 220], [87.31, 130.81, 174.61, 220], [98, 146.83, 196, 246.94]];
-      const melody = [[523.25, 587.33, 698.46, 587.33, 523.25, 440], [493.88, 587.33, 659.25, 587.33, 493.88, 392], [440, 523.25, 587.33, 523.25, 440, 349.23], [392, 493.88, 587.33, 493.88, 392, 329.63]];
-      let bar = 0;
-      const playBar = () => {
-        const start = context.currentTime + 0.04;
-        chords[bar % chords.length].forEach((frequency, voice) => {
-          const oscillator = context.createOscillator(); const gain = context.createGain();
-          oscillator.type = voice === 0 ? 'sine' : 'triangle'; oscillator.frequency.value = frequency;
-          gain.gain.setValueAtTime(0.0001, start); gain.gain.exponentialRampToValueAtTime(0.018, start + 0.9); gain.gain.exponentialRampToValueAtTime(0.0001, start + 5.7);
-          oscillator.connect(gain); gain.connect(master); oscillator.start(start); oscillator.stop(start + 5.85);
-        });
-        melody[bar % melody.length].forEach((frequency, note) => {
-          const at = start + 0.2 + note * 0.86; const oscillator = context.createOscillator(); const gain = context.createGain();
-          oscillator.type = 'sine'; oscillator.frequency.value = frequency;
-          gain.gain.setValueAtTime(0.0001, at); gain.gain.exponentialRampToValueAtTime(0.032, at + 0.035); gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.78);
-          oscillator.connect(gain); gain.connect(master); oscillator.start(at); oscillator.stop(at + 0.82);
-        });
-        bar += 1;
-      };
-      playBar();
-      const timer = window.setInterval(playBar, 6000);
-      musicRef.current = { context, timer, master }; setMusicOn(true);
-    } catch { if (context) void context.close(); setMusicOn(false); }
-  };
-
-  const toggleMusic = () => { if (musicRef.current) stopMusic(); else void startMusic(); };
 
   useEffect(() => {
     if (!open) return;
@@ -291,12 +299,7 @@ export default function AccountGuide() {
     };
   }, [open]);
 
-  useEffect(() => () => {
-    const track = musicRef.current;
-    if (track) { window.clearInterval(track.timer); void track.context.close(); }
-  }, []);
-
-  const close = () => { stopMusic(); setOpen(false); };
+  const close = () => { setOpen(false); };
   const restart = () => { setRole(null); setIndex(0); };
   const previous = () => index > 0 ? setIndex(index - 1) : restart();
   const next = () => setIndex(current => Math.min(current + 1, slides.length - 1));
@@ -313,24 +316,23 @@ export default function AccountGuide() {
   };
 
   return <>
-    <button ref={triggerRef} className="home-guide-launch" type="button" onClick={() => { restart(); setOpen(true); void startMusic(); }} aria-haspopup="dialog">
+    <button ref={triggerRef} className="home-guide-launch" type="button" onClick={() => { restart(); setOpen(true); }} aria-haspopup="dialog">
       <span className="home-guide-orbit" aria-hidden="true">✳</span><span><small>NEW TO DRAWBAY?</small> Take the account tour</span><b aria-hidden="true">↗</b>
     </button>
     {open && <div className="account-guide-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
       <div ref={dialogRef} className="account-guide-dialog" role="dialog" aria-modal="true" aria-labelledby="account-guide-title" tabIndex={-1} onKeyDown={onDialogKeyDown}>
         <header className="account-guide-topbar">
-          <div className="account-guide-brand"><span className="account-guide-brand-mark" aria-hidden="true">D</span><span><b>DRAWBAY FIELD GUIDE</b><small>A few clear steps to get you started</small></span></div>
+          <div className="account-guide-brand"><span className="account-guide-brand-mark" aria-hidden="true">D</span><span><b>DRAWBAY FIELD GUIDE</b><small>Find plans, buy files, share your designs</small></span></div>
           {role && <div className="account-guide-top-actions"><span className="account-guide-role-tag">{role === 'buyer' ? 'BUYER' : 'DESIGN STUDIO'}</span><button className="account-guide-change" type="button" onClick={restart}>Change path</button></div>}
-          <button className="account-guide-music" type="button" onClick={toggleMusic} aria-pressed={musicOn} aria-label={musicOn ? 'Turn soundtrack off' : 'Turn soundtrack on'}><span aria-hidden="true">{musicOn ? '\u266b' : '\u266a'}</span><span className="account-guide-music-label">{musicOn ? 'Sound on' : 'Sound off'}</span></button>
           <button className="account-guide-close" type="button" onClick={close} aria-label="Close account guide">×</button>
         </header>
 
         {!role ? <main className="account-guide-intro" key="choose-path">
-          <div className="account-guide-intro-copy"><span className="account-guide-kicker">A QUICK START / TWO WAYS IN</span><h2 id="account-guide-title">How will you make DrawBay yours?</h2><p>DrawBay is a marketplace for architectural plans and design files. Browse and buy work from independent studios, or apply to share your own designs.</p><div className="account-guide-intro-footer"><span>SCREEN-BY-SCREEN</span><i/><span>ABOUT 2 MINUTES</span></div></div>
+          <div className="account-guide-intro-copy"><span className="account-guide-kicker">A QUICK START / TWO WAYS IN</span><h2 id="account-guide-title">A marketplace for ideas you can build on.</h2><p>DrawBay brings together people looking for architectural plans and independent designers who create them. Browse, save, and buy design files, or apply to share your own work.</p><div className="account-guide-marquee" aria-hidden="true"><div className="account-guide-marquee-track" aria-hidden="true"><span>Browse plans</span><i>✳</i><span>Save ideas</span><i>✳</i><span>Meet studios</span><i>✳</i><span>Share your work</span><i>✳</i><span>Browse plans</span><i>✳</i><span>Save ideas</span><i>✳</i><span>Meet studios</span><i>✳</i><span>Share your work</span><i>✳</i></div></div><div className="account-guide-intro-footer"><span>CHOOSE A PATH</span><i/><span>7 BUYER STEPS / 8 SELLER STEPS</span></div></div>
           <div className="account-guide-intro-visual"><GuideScreenshot screen="choose" route="/get-started" annotation="Choose a buyer or seller account." target={[67, 73]}/></div>
           <div className="account-guide-paths" aria-label="Choose your account type">
-            <button className="account-guide-path buyer-path" type="button" onClick={() => { setRole('buyer'); setIndex(0); }}><span className="account-guide-path-no">01 / FOR HOME SEEKERS</span><span className="account-guide-path-title">I’m a buyer <b aria-hidden="true">↗</b></span><span>Browse thoughtful plans and find your next starting point.</span></button>
-            <button className="account-guide-path seller-path" type="button" onClick={() => { setRole('seller'); setIndex(0); }}><span className="account-guide-path-no">02 / FOR DESIGNERS</span><span className="account-guide-path-title">I’m a seller <b aria-hidden="true">↗</b></span><span>Introduce your practice and share your work with the community.</span></button>
+            <button className="account-guide-path buyer-path" type="button" onClick={() => { setRole('buyer'); setIndex(0); }}><span className="account-guide-path-no">01 / FIND A DESIGN</span><span className="account-guide-path-title">I’m looking for a plan <b aria-hidden="true">↗</b></span><span>Browse, save favorites, check the details, and get your files.</span></button>
+            <button className="account-guide-path seller-path" type="button" onClick={() => { setRole('seller'); setIndex(0); }}><span className="account-guide-path-no">02 / SHARE YOUR WORK</span><span className="account-guide-path-title">I want to sell <b aria-hidden="true">↗</b></span><span>Set up your studio, apply, then list projects and follow orders.</span></button>
           </div>
         </main> : slide && <>
           <main className="account-guide-content" key={`${role}-${index}`}>
