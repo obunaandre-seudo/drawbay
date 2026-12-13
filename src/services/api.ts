@@ -98,11 +98,16 @@ export async function signUp(role: Exclude<Role,'admin'>, name: string,email: st
   return result;
 }
 export const uploadSellerPortfolio = async (file: File) => {
+  const maxBytes = 10 * 1024 * 1024;
+  const prefix = new TextDecoder('latin1').decode(await file.slice(0, 1024).arrayBuffer());
+  if (!file.name.toLowerCase().endsWith('.pdf') || file.size < 1 || file.size > maxBytes || !prefix.includes('%PDF-')) {
+    throw new ApiError('Choose a valid PDF file no larger than 10 MB.',400);
+  }
   const signed = await request<{key:string;url:string;method:'PUT';headers:Record<string,string>}>('/auth/seller-application/portfolio-url',{
-    method:'POST',body:JSON.stringify({name:file.name,contentType:file.type,size:file.size})
+    method:'POST',body:JSON.stringify({name:file.name,contentType:'application/pdf',size:file.size})
   });
   const response = await fetch(signed.url,{method:signed.method,headers:signed.headers,body:file});
-  if (!response.ok) throw new ApiError('Portfolio PDF upload failed. Please try again.',response.status);
+  if (!response.ok) throw new ApiError('Portfolio PDF storage rejected the upload (HTTP '+response.status+'). Please try again.',response.status);
   return { key:signed.key,name:file.name };
 };
 export async function submitSellerApplication(application: Record<string,unknown>) {

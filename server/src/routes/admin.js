@@ -1,22 +1,21 @@
 import { query, transaction, projectOut, orderOut, log } from '../lib.js';
 import { wrap, need, bad } from '../middleware.js';
-import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { getObjectStorage, getStorageBucket, portfolioStorageUnavailable } from '../object-storage.js';
 
-let portfolioStorage;
-function storage() {
-  if (!process.env.S3_BUCKET) throw Object.assign(new Error('File storage is not configured'), { status: 503 });
-  if (!portfolioStorage) portfolioStorage = new S3Client({
-    region: process.env.S3_REGION || 'us-east-1',
-    endpoint: process.env.S3_ENDPOINT || undefined,
-    forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
-    credentials: process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY ? {
-      accessKeyId: process.env.S3_ACCESS_KEY_ID, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY
-    } : undefined
-  });
-  return portfolioStorage;
-}
-export default function adminRoutes(app) {
+export default function adminRoutes(app, overrides = {}) {
+  const getBucket = overrides.getBucket || getStorageBucket;
+  const getStorage = overrides.getStorage || getObjectStorage;
+  const signStorageUrl = overrides.signStorageUrl || getSignedUrl;
+  const sellerApplicationsQuery = overrides.sellerApplicationsQuery || query;
+  const adminGuard = overrides.adminGuard || need('admin');
+  const signPortfolioAccess = async key => {
+    const bucket = getBucket();
+    try {
+      return await signStorageUrl(getStorage(), new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 900 });
+    } catch (error) { throw portfolioStorageUnavailable(error, bucket); }
+  };
   app.get('/api/admin/stats', need('admin'), wrap(async (_req,res) => {
     const { rows } = await query(`SELECT
       (SELECT count(*) FROM users)::int users,
@@ -107,8 +106,8 @@ export default function adminRoutes(app) {
   app.get('/api/admin/payouts', need('admin'), wrap(async (_req,res) => { const { rows }=await query('SELECT id,seller_id,amount,status,created_at FROM payouts ORDER BY created_at DESC'); res.json(rows.map(p=>({id:p.id,sellerId:p.seller_id,amount:Number(p.amount),status:p.status,date:p.created_at.toISOString().slice(0,10)}))); }));
   app.get('/api/admin/audit', need('admin'), wrap(async (_req,res) => { const { rows }=await query("SELECT to_char(created_at,'YYYY-MM-DD HH24:MI:SS') AS when,who,what FROM audit ORDER BY id DESC LIMIT 1000"); res.json(rows); }));
   app.get('/api/admin/users', need('admin'), wrap(async (_req,res) => { const { rows }=await query('SELECT id,name,email,role,verified,created_at FROM users ORDER BY created_at DESC'); res.json(rows); }));
-  app.get('/api/admin/seller-applications', need('admin'), wrap(async (_req,res) => {
-    const { rows } = await query(`SELECT u.id,u.name,u.email,u.created_at,sp.studio,sp.bio,sp.location,sp.phone,sp.country,sp.city,
+  app.get('/api/admin/seller-applications', adminGuard, wrap(async (_req,res) => {
+    const { rows } = await sellerApplicationsQuery(`SELECT u.id,u.name,u.email,u.created_at,sp.studio,sp.bio,sp.location,sp.phone,sp.country,sp.city,
       sp.professional_title,sp.years_experience,sp.registration_body,sp.license_number,sp.specializations,
       sp.portfolio_website,sp.linkedin_url,sp.portfolio_object_key,sp.application_status
       FROM users u JOIN seller_profiles sp ON sp.user_id=u.id
@@ -116,7 +115,7 @@ export default function adminRoutes(app) {
     res.json(await Promise.all(rows.map(async application => ({
       ...application,
       portfolioUrl: application.portfolio_object_key
-        ? await getSignedUrl(storage(), new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: application.portfolio_object_key }), { expiresIn: 900 })
+        ? await signPortfolioAccess(application.portfolio_object_key)
         : null
     }))));
   }));

@@ -119,5 +119,7 @@ app.use((e, _req, res, _next) => {
   console.error(e);
   if (res.headersSent) return;
   if (e.message === 'Origin is not allowed') return res.status(403).json({ error: e.message });
-  res.status(e.status || 500).json({ error: e.status && e.status < 500 ? e.message : 'Server error' });
+  const status = e.status || 500;
+  const message = e.publicMessage || (status < 500 ? e.message : 'Server error');
+  res.status(status).json({ error: message });
 });

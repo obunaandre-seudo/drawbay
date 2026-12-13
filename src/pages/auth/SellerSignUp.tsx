@@ -134,7 +134,7 @@ export default function SellerSignUp() {
     const file=event.target.files?.[0];
     if (!file) return;
     setFormError('');
-    if (file.type!=='application/pdf'||!file.name.toLowerCase().endsWith('.pdf')||file.size>10*1024*1024) {
+    if (!file.name.toLowerCase().endsWith('.pdf')||file.size>10*1024*1024) {
       setFormError('Choose a PDF file no larger than 10 MB.');
       event.target.value='';
       return;

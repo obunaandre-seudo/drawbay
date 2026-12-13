@@ -1,29 +1,17 @@
 import crypto from 'node:crypto';
-import { S3Client, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { query, transaction, hash, check, sign, safeUser, log } from '../lib.js';
 import { wrap, need, bad } from '../middleware.js';
 import { issueToken } from '../mail.js';
 import { isReferralCode, normalizeReferralCode } from '../referrals.js';
+import { getObjectStorage, getStorageBucket, portfolioStorageUnavailable } from '../object-storage.js';
 
 const emailPattern = /^\S+@\S+\.\S+$/;
 const baseUrl = () => process.env.APP_URL || 'http://localhost:5173';
 const sessionCookie = token => `drawbay_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=28800${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`;
 const sendToken = async (user, purpose) => issueToken({ query }, user.id, purpose, baseUrl(), user.email, user.role);
-const portfolioBucket = () => process.env.S3_BUCKET;
-let portfolioStorage;
-function storage() {
-  if (!portfolioBucket()) throw Object.assign(new Error('File storage is not configured'), { status: 503 });
-  if (!portfolioStorage) portfolioStorage = new S3Client({
-    region: process.env.S3_REGION || 'us-east-1',
-    endpoint: process.env.S3_ENDPOINT || undefined,
-    forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
-    credentials: process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY ? {
-      accessKeyId: process.env.S3_ACCESS_KEY_ID, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY
-    } : undefined
-  });
-  return portfolioStorage;
-}
+const MAX_PORTFOLIO_PDF_BYTES = 10 * 1024 * 1024;
 const clean = (value, max = 500) => String(value || '').trim().slice(0, max);
 const validUrl = value => {
   if (!value) return true;
@@ -31,20 +19,33 @@ const validUrl = value => {
   catch { return false; }
 };
 
-export default function authRoutes(app) {
+export default function authRoutes(app, overrides = {}) {
+  const getBucket = overrides.getBucket || getStorageBucket;
+  const getStorage = overrides.getStorage || getObjectStorage;
+  const signStorageUrl = overrides.signStorageUrl || getSignedUrl;
+  const runTransaction = overrides.transaction || transaction;
+  const hashPassword = overrides.hash || hash;
+  const signSession = overrides.sign || sign;
+  const toSafeUser = overrides.safeUser || safeUser;
+  const writeLog = overrides.log || log;
   app.post('/api/auth/seller-application/portfolio-url', wrap(async (req, res) => {
     const name = clean(req.body?.name, 150);
     const contentType = String(req.body?.contentType || '');
     const size = Number(req.body?.size);
-    if (!name.toLowerCase().endsWith('.pdf') || contentType !== 'application/pdf' || !Number.isSafeInteger(size) || size < 1 || size > 10 * 1024 * 1024) {
+    if (!name.toLowerCase().endsWith('.pdf') || contentType !== 'application/pdf' || !Number.isSafeInteger(size) || size < 1 || size > MAX_PORTFOLIO_PDF_BYTES) {
       return bad(res, 'Choose a PDF file no larger than 10 MB');
     }
+    const bucket = getBucket();
+    const client = getStorage();
     const key = `seller-applications/${crypto.randomUUID()}.pdf`;
-    const command = new PutObjectCommand({ Bucket: portfolioBucket(), Key: key, ContentType: 'application/pdf', ContentLength: size });
+    const command = new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: 'application/pdf', ContentLength: size });
+    let url;
+    try { url = await signStorageUrl(client, command, { expiresIn: 300 }); }
+    catch (error) { throw portfolioStorageUnavailable(error, bucket); }
     res.json({
       key,
       method: 'PUT',
-      url: await getSignedUrl(storage(), command, { expiresIn: 300 }),
+      url,
       headers: { 'Content-Type': 'application/pdf' }
     });
   }));
@@ -83,17 +84,25 @@ export default function authRoutes(app) {
       return bad(res, 'Portfolio PDF upload is invalid');
     }
     if (portfolioObjectKey) {
+      const bucket = getBucket();
+      const client = getStorage();
       let file;
-      try { file = await storage().send(new HeadObjectCommand({ Bucket: portfolioBucket(), Key: portfolioObjectKey })); }
+      try { file = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: portfolioObjectKey })); }
       catch (error) {
         if (error?.$metadata?.httpStatusCode === 404 || error?.name === 'NotFound') return bad(res, 'Portfolio PDF upload could not be found');
-        throw error;
+        throw portfolioStorageUnavailable(error, bucket);
       }
-      if (file.ContentType !== 'application/pdf' || !file.ContentLength || file.ContentLength > 10 * 1024 * 1024) {
+      if (file.ContentType !== 'application/pdf' || !file.ContentLength || file.ContentLength > MAX_PORTFOLIO_PDF_BYTES) {
         return bad(res, 'Portfolio PDF did not pass validation');
       }
+      let signature;
+      try {
+        const stored = await client.send(new GetObjectCommand({ Bucket: bucket, Key: portfolioObjectKey, Range: 'bytes=0-1023' }));
+        signature = Buffer.from(await stored.Body.transformToByteArray()).subarray(0, 1024).toString('latin1');
+      } catch (error) { throw portfolioStorageUnavailable(error, bucket); }
+      if (!signature.includes('%PDF-')) return bad(res, 'Portfolio file is not a valid PDF. Choose a valid PDF file.');
     }
-    const user = await transaction(async client => {
+    const user = await runTransaction(async client => {
       let referredById = null;
       if (referralCode) {
         const referrer = await client.query('SELECT id FROM users WHERE referral_code=$1', [referralCode]);
@@ -102,7 +111,7 @@ export default function authRoutes(app) {
       }
       const { rows } = await client.query(
         'INSERT INTO users (role,name,email,pass,verified,referred_by_id) VALUES (\'seller\',$1,$2,$3,true,$4) ON CONFLICT (email) DO NOTHING RETURNING id,role,name,email,verified,referral_code',
-        [name, email, hash(password), referredById]
+        [name, email, hashPassword(password), referredById]
       );
       const created = rows[0];
       if (!created) return null;
@@ -116,13 +125,13 @@ export default function authRoutes(app) {
         JSON.stringify({ accuracy: true, rights: true, terms: true })]);
       await client.query('INSERT INTO notifications (user_id,message) SELECT id,$1 FROM users WHERE role=\'admin\'',
         [`New seller application submitted: ${name}`]);
-      await log(email, 'Submitted seller application', client);
+      await writeLog(email, 'Submitted seller application', client);
       return created;
     });
     if (user?.invalidReferral) return bad(res, 'Referral code is not valid');
     if (!user) return res.status(409).json({ error: 'An account with that email already exists' });
-    res.setHeader('Set-Cookie', sessionCookie(sign(user)));
-    res.status(201).json({ message: 'Your application has been submitted for review.', referralCode: user.referral_code, user: safeUser(user) });
+    res.setHeader('Set-Cookie', sessionCookie(signSession(user)));
+    res.status(201).json({ message: 'Your application has been submitted for review.', referralCode: user.referral_code, user: toSafeUser(user) });
   }));
 
   app.get('/api/health', wrap(async (_, res) => {
