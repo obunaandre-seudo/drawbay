@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import express from 'express';
+import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { query, transaction, hash, check, sign, safeUser, log } from '../lib.js';
 import { wrap, need, bad } from '../middleware.js';
@@ -12,7 +13,13 @@ const baseUrl = () => process.env.APP_URL || 'http://localhost:5173';
 const sessionCookie = token => `drawbay_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=28800${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`;
 const sendToken = async (user, purpose) => issueToken({ query }, user.id, purpose, baseUrl(), user.email, user.role);
 const MAX_PORTFOLIO_PDF_BYTES = 10 * 1024 * 1024;
+const PORTFOLIO_CHUNK_BYTES = 1024 * 1024;
 const clean = (value, max = 500) => String(value || '').trim().slice(0, max);
+const databasePortfolioId = value => /^dbportfolio:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(String(value || ''))?.[1] || null;
+const portfolioDatabaseUnavailable = error => Object.assign(new Error('Portfolio PDF database storage is unavailable', { cause: error }), {
+  status: 503,
+  publicMessage: 'Portfolio PDF storage is temporarily unavailable. Please try again later.'
+});
 const validUrl = value => {
   if (!value) return true;
   try { const url = new URL(value); return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password; }
@@ -29,27 +36,68 @@ export default function authRoutes(app, overrides = {}) {
   const toSafeUser = overrides.safeUser || safeUser;
   const writeLog = overrides.log || log;
   app.post('/api/auth/seller-application/portfolio-url', wrap(async (req, res) => {
-    const name = clean(req.body?.name, 150);
+    const name = clean(req.body?.name, 255);
     const contentType = String(req.body?.contentType || '');
     const size = Number(req.body?.size);
     if (!name.toLowerCase().endsWith('.pdf') || contentType !== 'application/pdf' || !Number.isSafeInteger(size) || size < 1 || size > MAX_PORTFOLIO_PDF_BYTES) {
       return bad(res, 'Choose a PDF file no larger than 10 MB');
     }
-    const bucket = getBucket();
-    const client = getStorage();
-    const key = `seller-applications/${crypto.randomUUID()}.pdf`;
-    const command = new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: 'application/pdf', ContentLength: size });
-    let url;
-    try { url = await signStorageUrl(client, command, { expiresIn: 300 }); }
-    catch (error) { throw portfolioStorageUnavailable(error, bucket); }
+    const uploadId = crypto.randomUUID();
+    try {
+      await runTransaction(async client => {
+        await client.query("DELETE FROM portfolio_pdf_uploads WHERE attached_at IS NULL AND created_at < now() - INTERVAL '24 hours'");
+        await client.query('INSERT INTO portfolio_pdf_uploads (id,file_name,file_size) VALUES ($1,$2,$3)', [uploadId, name, size]);
+      });
+    } catch (error) { throw portfolioDatabaseUnavailable(error); }
     res.json({
-      key,
+      key: 'dbportfolio:' + uploadId,
+      uploadId,
       method: 'PUT',
-      url,
-      headers: { 'Content-Type': 'application/pdf' }
+      chunkSize: PORTFOLIO_CHUNK_BYTES,
+      headers: { 'Content-Type': 'application/octet-stream' }
     });
   }));
 
+  app.put('/api/auth/seller-application/portfolio/:uploadId/chunks/:chunkIndex',
+    express.raw({ type: 'application/octet-stream', limit: PORTFOLIO_CHUNK_BYTES }),
+    wrap(async (req, res) => {
+      const uploadId = String(req.params.uploadId || '');
+      const chunkIndex = Number(req.params.chunkIndex);
+      if (!/^[0-9a-f-]{36}$/i.test(uploadId) || !Number.isInteger(chunkIndex) || chunkIndex < 0) {
+        return bad(res, 'Portfolio PDF upload is invalid');
+      }
+      const data = req.body;
+      if (!Buffer.isBuffer(data) || !data.length || data.length > PORTFOLIO_CHUNK_BYTES) {
+        return bad(res, 'Portfolio PDF upload chunk is invalid');
+      }
+      let result;
+      try {
+        result = await runTransaction(async client => {
+          const { rows } = await client.query('SELECT file_size,attached_at FROM portfolio_pdf_uploads WHERE id=$1 FOR UPDATE', [uploadId]);
+          const upload = rows[0];
+          if (!upload) return { status: 404, message: 'Portfolio PDF upload was not found. Please choose the file again.' };
+          if (upload.attached_at) return { status: 409, message: 'Portfolio PDF upload has already been submitted.' };
+          const chunkCount = Math.ceil(Number(upload.file_size) / PORTFOLIO_CHUNK_BYTES);
+          if (chunkIndex >= chunkCount) return { status: 400, message: 'Portfolio PDF upload chunk is invalid' };
+          const expectedLength = Math.min(PORTFOLIO_CHUNK_BYTES, Number(upload.file_size) - chunkIndex * PORTFOLIO_CHUNK_BYTES);
+          if (data.length !== expectedLength) return { status: 400, message: 'Portfolio PDF upload chunk has an invalid size' };
+          const inserted = await client.query(
+            'INSERT INTO portfolio_pdf_chunks (upload_id,chunk_number,data) VALUES ($1,$2,$3) ON CONFLICT (upload_id,chunk_number) DO NOTHING RETURNING chunk_number',
+            [uploadId, chunkIndex, data]
+          );
+          if (!inserted.rows[0]) {
+            const existing = await client.query('SELECT data FROM portfolio_pdf_chunks WHERE upload_id=$1 AND chunk_number=$2', [uploadId, chunkIndex]);
+            if (!existing.rows[0]?.data || !Buffer.from(existing.rows[0].data).equals(data)) {
+              return { status: 409, message: 'Portfolio PDF upload chunk does not match the saved data' };
+            }
+          }
+          return { status: 204 };
+        });
+      } catch (error) { throw portfolioDatabaseUnavailable(error); }
+      if (result.status !== 204) return res.status(result.status).json({ error: result.message });
+      return res.status(204).end();
+    })
+  );
   app.post('/api/auth/seller-application', wrap(async (req, res) => {
     const body = req.body || {};
     const firstName = clean(body.firstName, 60), lastName = clean(body.lastName, 60);
@@ -80,10 +128,12 @@ export default function authRoutes(app, overrides = {}) {
     if (body.declarationAccuracy !== true || body.declarationRights !== true || body.agreedTerms !== true) {
       return bad(res, 'Accept each professional declaration and the terms to submit your application');
     }
-    if (portfolioObjectKey && !/^seller-applications\/[0-9a-f-]{36}\.pdf$/i.test(portfolioObjectKey)) {
+    const databaseUploadId = databasePortfolioId(portfolioObjectKey);
+    const legacyS3Key = /^seller-applications\/[0-9a-f-]{36}\.pdf$/i.test(portfolioObjectKey);
+    if (portfolioObjectKey && !databaseUploadId && !legacyS3Key) {
       return bad(res, 'Portfolio PDF upload is invalid');
     }
-    if (portfolioObjectKey) {
+    if (legacyS3Key) {
       const bucket = getBucket();
       const client = getStorage();
       let file;
@@ -102,7 +152,30 @@ export default function authRoutes(app, overrides = {}) {
       } catch (error) { throw portfolioStorageUnavailable(error, bucket); }
       if (!signature.includes('%PDF-')) return bad(res, 'Portfolio file is not a valid PDF. Choose a valid PDF file.');
     }
-    const user = await runTransaction(async client => {
+    let user;
+    try {
+      user = await runTransaction(async client => {
+      if (databaseUploadId) {
+        const { rows: uploads } = await client.query('SELECT id,file_size,attached_at FROM portfolio_pdf_uploads WHERE id=$1 FOR UPDATE', [databaseUploadId]);
+        const upload = uploads[0];
+        if (!upload) return { invalidPortfolio: 'Portfolio PDF upload could not be found. Please choose the file again.' };
+        if (upload.attached_at) return { invalidPortfolio: 'Portfolio PDF upload has already been submitted.' };
+        const { rows: chunks } = await client.query('SELECT chunk_number,data FROM portfolio_pdf_chunks WHERE upload_id=$1 ORDER BY chunk_number', [databaseUploadId]);
+        const expectedChunks = Math.ceil(Number(upload.file_size) / PORTFOLIO_CHUNK_BYTES);
+        if (chunks.length !== expectedChunks) return { invalidPortfolio: 'Portfolio PDF upload is incomplete. Upload it again.' };
+        let totalBytes = 0;
+        for (let index = 0; index < chunks.length; index++) {
+          const data = Buffer.from(chunks[index].data);
+          const expectedLength = Math.min(PORTFOLIO_CHUNK_BYTES, Number(upload.file_size) - index * PORTFOLIO_CHUNK_BYTES);
+          if (Number(chunks[index].chunk_number) !== index || data.length !== expectedLength) {
+            return { invalidPortfolio: 'Portfolio PDF upload is incomplete. Upload it again.' };
+          }
+          totalBytes += data.length;
+        }
+        if (totalBytes !== Number(upload.file_size)) return { invalidPortfolio: 'Portfolio PDF upload is incomplete. Upload it again.' };
+        const signature = Buffer.concat(chunks.map(chunk => Buffer.from(chunk.data))).subarray(0, 1024).toString('latin1');
+        if (!signature.includes('%PDF-')) return { invalidPortfolio: 'Portfolio file is not a valid PDF. Choose a valid PDF file.' };
+      }
       let referredById = null;
       if (referralCode) {
         const referrer = await client.query('SELECT id FROM users WHERE referral_code=$1', [referralCode]);
@@ -123,11 +196,17 @@ export default function authRoutes(app, overrides = {}) {
       [created.id,slug,studio,bio,`${city}, ${country}`,phone,country,city,professionalTitle,yearsExperience,
         registrationBody,licenseNumber,JSON.stringify(specializations),portfolioWebsite,linkedinUrl,portfolioObjectKey || null,
         JSON.stringify({ accuracy: true, rights: true, terms: true })]);
+      if (databaseUploadId) await client.query('UPDATE portfolio_pdf_uploads SET attached_at=now() WHERE id=$1', [databaseUploadId]);
       await client.query('INSERT INTO notifications (user_id,message) SELECT id,$1 FROM users WHERE role=\'admin\'',
         [`New seller application submitted: ${name}`]);
       await writeLog(email, 'Submitted seller application', client);
       return created;
-    });
+      });
+    } catch (error) {
+      if (databaseUploadId) throw portfolioDatabaseUnavailable(error);
+      throw error;
+    }
+    if (user?.invalidPortfolio) return bad(res, user.invalidPortfolio);
     if (user?.invalidReferral) return bad(res, 'Referral code is not valid');
     if (!user) return res.status(409).json({ error: 'An account with that email already exists' });
     res.setHeader('Set-Cookie', sessionCookie(signSession(user)));

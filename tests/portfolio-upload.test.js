@@ -6,11 +6,13 @@ import { S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import authRoutes from '../server/src/routes/auth.js';
 import adminRoutes from '../server/src/routes/admin.js';
-import { getObjectStorage } from '../server/src/object-storage.js';
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
+const CHUNK_BYTES = 1024 * 1024;
 const bucket = 'drawbay-test';
 const objects = new Map();
+const uploads = new Map();
+const chunks = new Map();
 const savedProfiles = [];
 
 function pdfBytes(size = 512) {
@@ -28,6 +30,80 @@ function profileRow({ id, name, email, studio, key }) {
     portfolio_object_key: key, application_status: 'pending'
   };
 }
+
+function createDatabase() {
+  const query = async (sql, values = []) => {
+    if (sql.startsWith('DELETE FROM portfolio_pdf_uploads')) return { rows: [] };
+    if (sql.startsWith('INSERT INTO portfolio_pdf_uploads')) {
+      const [id, file_name, file_size] = values;
+      uploads.set(id, { id, file_name, file_size, attached_at: null });
+      return { rows: [] };
+    }
+    if (sql.startsWith('SELECT file_size,attached_at FROM portfolio_pdf_uploads')) {
+      const upload = uploads.get(values[0]);
+      return { rows: upload ? [{ file_size: upload.file_size, attached_at: upload.attached_at }] : [] };
+    }
+    if (sql.startsWith('SELECT id,file_size,attached_at FROM portfolio_pdf_uploads')) {
+      const upload = uploads.get(values[0]);
+      return { rows: upload ? [{ ...upload }] : [] };
+    }
+    if (sql.startsWith('INSERT INTO portfolio_pdf_chunks')) {
+      const [uploadId, chunkNumber, data] = values;
+      let parts = chunks.get(uploadId);
+      if (!parts) { parts = new Map(); chunks.set(uploadId, parts); }
+      if (parts.has(chunkNumber)) return { rows: [] };
+      parts.set(chunkNumber, Buffer.from(data));
+      return { rows: [{ chunk_number: chunkNumber }] };
+    }
+    if (sql.startsWith('SELECT data FROM portfolio_pdf_chunks WHERE upload_id=$1 AND chunk_number=$2')) {
+      const data = chunks.get(values[0])?.get(values[1]);
+      return { rows: data ? [{ data }] : [] };
+    }
+    if (sql.startsWith('SELECT chunk_number,data FROM portfolio_pdf_chunks')) {
+      const parts = chunks.get(values[0]) || new Map();
+      let entries = [...parts.entries()].sort((a, b) => a[0] - b[0]);
+      if (sql.includes('BETWEEN')) entries = entries.filter(([number]) => number >= values[1] && number <= values[2]);
+      return { rows: entries.map(([chunk_number, data]) => ({ chunk_number, data })) };
+    }
+    if (sql.startsWith('SELECT u.id,u.file_size FROM seller_profiles')) {
+      const profile = savedProfiles.find(row => row.id === values[0]);
+      const match = /^dbportfolio:([0-9a-f-]{36})$/i.exec(profile?.portfolio_object_key || '');
+      const upload = match ? uploads.get(match[1]) : null;
+      return { rows: upload ? [{ id: upload.id, file_size: upload.file_size }] : [] };
+    }
+    if (sql.startsWith('SELECT id FROM users WHERE referral_code')) return { rows: [] };
+    if (sql.startsWith('INSERT INTO users (role,name,email,pass,verified,referred_by_id)')) {
+      const id = '10000000-0000-4000-8000-' + String(userIds.length + 1).padStart(12, '0');
+      userIds.push(id);
+      createdUser = { id, name: values[0], email: values[1] };
+      return { rows: [{
+        id, role: 'seller', name: values[0], email: values[1],
+        verified: true, referral_code: 'TESTCODE1234'
+      }] };
+    }
+    if (sql.includes('INSERT INTO seller_profiles')) {
+      savedProfiles.push(profileRow({
+        id: values[0],
+        name: createdUser.name,
+        email: createdUser.email,
+        studio: values[2],
+        key: values[15]
+      }));
+      return { rows: [] };
+    }
+    if (sql.startsWith('UPDATE portfolio_pdf_uploads SET attached_at=now()')) {
+      const upload = uploads.get(values[0]);
+      if (upload) upload.attached_at = new Date();
+      return { rows: [] };
+    }
+    if (sql.startsWith('INSERT INTO notifications') || sql.startsWith('INSERT INTO audit')) return { rows: [] };
+    throw new Error('Unexpected test database query: ' + sql);
+  };
+  return { query, transaction: callback => callback({ query }) };
+}
+
+let userIds = [];
+let createdUser;
 
 function errorHandler(error, _req, res, _next) {
   const status = error.status || 500;
@@ -53,9 +129,9 @@ function createObjectServer() {
       const segments = new URL(req.url, 'http://storage.local').pathname.split('/').filter(Boolean).map(decodeURIComponent);
       const key = segments.slice(1).join('/');
       if (req.method === 'PUT') {
-        const chunks = [];
-        for await (const chunk of req) chunks.push(chunk);
-        objects.set(key, { bytes: Buffer.concat(chunks), contentType: req.headers['content-type'] });
+        const requestChunks = [];
+        for await (const chunk of req) requestChunks.push(chunk);
+        objects.set(key, { bytes: Buffer.concat(requestChunks), contentType: req.headers['content-type'] });
         res.writeHead(200, { ETag: '"drawbay-test-etag"' }).end();
         return;
       }
@@ -133,9 +209,37 @@ function applicationFor(key, suffix) {
   };
 }
 
-test('portfolio PDF uploads, validation, database association, and existing access', async t => {
+async function uploadPdf(origin, bytes, name = 'portfolio.pdf') {
+  const response = await postJson(origin, '/api/auth/seller-application/portfolio-url', {
+    name, contentType: 'application/pdf', size: bytes.length
+  });
+  if (!response.ok) return { response };
+  const upload = await response.json();
+  const firstLength = Math.min(bytes.length, upload.chunkSize);
+  const firstChunk = await fetch(origin + '/api/auth/seller-application/portfolio/' + upload.uploadId + '/chunks/0', {
+    method: 'PUT',
+    headers: upload.headers,
+    body: bytes.subarray(0, firstLength)
+  });
+  assert.equal(firstChunk.status, 204);
+  if (bytes.length <= upload.chunkSize) return { upload, firstChunk };
+  for (let offset = upload.chunkSize, index = 1; offset < bytes.length; offset += upload.chunkSize, index++) {
+    const chunkResponse = await fetch(origin + '/api/auth/seller-application/portfolio/' + upload.uploadId + '/chunks/' + index, {
+      method: 'PUT',
+      headers: upload.headers,
+      body: bytes.subarray(offset, Math.min(bytes.length, offset + upload.chunkSize))
+    });
+    assert.equal(chunkResponse.status, 204);
+  }
+  return { upload, firstChunk };
+}
+
+test('portfolio PDF uploads, database association, and private access', async t => {
   objects.clear();
+  uploads.clear();
+  chunks.clear();
   savedProfiles.length = 0;
+  userIds = [];
   const existingKey = 'seller-applications/00000000-0000-4000-8000-000000000002.pdf';
   const existingBytes = pdfBytes(2048);
   objects.set(existingKey, { bytes: existingBytes, contentType: 'application/pdf' });
@@ -155,127 +259,123 @@ test('portfolio PDF uploads, validation, database association, and existing acce
     forcePathStyle: true,
     credentials: { accessKeyId: 'test-access', secretAccessKey: 'test-secret' }
   });
-  const userIds = [];
-  let createdUser;
+  const database = createDatabase();
   const authApp = express();
   authApp.use(express.json({ limit: '256kb' }));
   authRoutes(authApp, {
     getBucket: () => bucket,
     getStorage: () => storage,
     signStorageUrl: getSignedUrl,
+    query: database.query,
+    transaction: database.transaction,
     hash: () => 'test-hash',
     sign: () => 'test-session',
     safeUser: user => ({ id: user.id, role: user.role, email: user.email }),
-    log: async () => {},
-    transaction: async callback => callback({
-      query: async (sql, values) => {
-        if (sql.startsWith('SELECT id FROM users WHERE referral_code')) return { rows: [] };
-        if (sql.startsWith('INSERT INTO users (role,name,email,pass,verified,referred_by_id)')) {
-          const id = '10000000-0000-4000-8000-' + String(userIds.length + 1).padStart(12, '0');
-          userIds.push(id);
-          createdUser = { id, name: values[0], email: values[1] };
-          return { rows: [{
-            id, role: 'seller', name: values[0], email: values[1],
-            verified: true, referral_code: 'TESTCODE1234'
-          }] };
-        }
-        if (sql.includes('INSERT INTO seller_profiles')) {
-          savedProfiles.push(profileRow({
-            id: values[0],
-            name: createdUser.name,
-            email: createdUser.email,
-            studio: values[2],
-            key: values[15]
-          }));
-          return { rows: [] };
-        }
-        if (sql.includes('INSERT INTO notifications')) return { rows: [] };
-        throw new Error('Unexpected test database query');
-      }
-    })
+    log: async () => {}
   });
   adminRoutes(authApp, {
     getBucket: () => bucket,
     getStorage: () => storage,
     signStorageUrl: getSignedUrl,
     adminGuard: (_req, _res, next) => next(),
-    sellerApplicationsQuery: async () => ({ rows: savedProfiles })
+    sellerApplicationsQuery: async () => ({ rows: savedProfiles }),
+    sellerPortfolioQuery: database.query
   });
   authApp.use(errorHandler);
   const apiServer = createServer(authApp);
   const apiOrigin = await listen(apiServer);
 
   try {
-    await t.test('accepts and saves a valid PDF against its seller profile', async () => {
+    await t.test('accepts a valid PDF, stores chunks, and associates it with the new seller', async () => {
       const bytes = pdfBytes(900);
-      const response = await postJson(apiOrigin, '/api/auth/seller-application/portfolio-url', {
-        name: 'portfolio.pdf', contentType: 'application/pdf', size: bytes.length
-      });
-      assert.equal(response.status, 200);
-      const signed = await response.json();
-      const put = await fetch(signed.url, { method: signed.method, headers: signed.headers, body: bytes });
-      assert.equal(put.status, 200);
-      const submitted = await postJson(apiOrigin, '/api/auth/seller-application', applicationFor(signed.key, 'valid'));
+      const { upload } = await uploadPdf(apiOrigin, bytes);
+      const submitted = await postJson(apiOrigin, '/api/auth/seller-application', applicationFor(upload.key, 'valid'));
       assert.equal(submitted.status, 201);
       const saved = savedProfiles.find(profile => profile.email === 'taylor.valid@example.test');
       assert.ok(saved);
       assert.equal(saved.id, userIds[0]);
-      assert.equal(saved.portfolio_object_key, signed.key);
+      assert.equal(saved.portfolio_object_key, upload.key);
       assert.equal(saved.application_status, 'pending');
-      assert.deepEqual(objects.get(signed.key).bytes, bytes);
+      assert.ok(uploads.get(upload.uploadId).attached_at);
+      assert.deepEqual(Buffer.concat([...chunks.get(upload.uploadId).values()]), bytes);
     });
 
-    await t.test('accepts a PDF at the 10 MiB limit', async () => {
+    await t.test('accepts and stores a PDF at the 10 MiB limit', async () => {
       const bytes = pdfBytes(MAX_PDF_BYTES);
-      const response = await postJson(apiOrigin, '/api/auth/seller-application/portfolio-url', {
-        name: 'near-limit.pdf', contentType: 'application/pdf', size: bytes.length
-      });
-      assert.equal(response.status, 200);
-      const signed = await response.json();
-      const put = await fetch(signed.url, { method: signed.method, headers: signed.headers, body: bytes });
-      assert.equal(put.status, 200);
-      const submitted = await postJson(apiOrigin, '/api/auth/seller-application', applicationFor(signed.key, 'limit'));
+      const { upload } = await uploadPdf(apiOrigin, bytes, 'near-limit.pdf');
+      const submitted = await postJson(apiOrigin, '/api/auth/seller-application', applicationFor(upload.key, 'limit'));
       assert.equal(submitted.status, 201);
-      assert.equal(savedProfiles.find(profile => profile.portfolio_object_key === signed.key)?.id, userIds[1]);
-      assert.equal(objects.get(signed.key).bytes.length, MAX_PDF_BYTES);
+      assert.equal(savedProfiles.find(profile => profile.portfolio_object_key === upload.key)?.id, userIds[1]);
+      assert.equal(Buffer.concat([...chunks.get(upload.uploadId).values()]).length, MAX_PDF_BYTES);
+      const applications = await fetch(apiOrigin + '/api/admin/seller-applications');
+      const rows = await applications.json();
+      const saved = rows.find(row => row.email === 'taylor.limit@example.test');
+      assert.ok(saved?.portfolioUrl);
+      const ranges = [];
+      for (let start = 0; start < bytes.length; start += CHUNK_BYTES) {
+        const end = Math.min(bytes.length - 1, start + CHUNK_BYTES - 1);
+        const response = await fetch(apiOrigin + saved.portfolioUrl, { headers: { Range: 'bytes=' + start + '-' + end } });
+        assert.equal(response.status, 206);
+        assert.equal(response.headers.get('content-range'), 'bytes ' + start + '-' + end + '/' + bytes.length);
+        ranges.push(Buffer.from(await response.arrayBuffer()));
+      }
+      assert.deepEqual(Buffer.concat(ranges), bytes);
     });
 
-    await t.test('rejects invalid file types with a clear message', async () => {
+    await t.test('rejects invalid type metadata and oversized files', async () => {
       for (const metadata of [
         { name: 'portfolio.png', contentType: 'image/png', size: 100 },
-        { name: 'portfolio.pdf', contentType: 'application/octet-stream', size: 100 }
+        { name: 'portfolio.pdf', contentType: 'application/octet-stream', size: 100 },
+        { name: 'too-large.pdf', contentType: 'application/pdf', size: MAX_PDF_BYTES + 1 }
       ]) {
         const response = await postJson(apiOrigin, '/api/auth/seller-application/portfolio-url', metadata);
         assert.equal(response.status, 400);
-        assert.match((await response.json()).error, /Choose a PDF file/);
+        assert.match((await response.json()).error, /Choose a PDF file no larger than 10 MB/);
       }
     });
 
-    await t.test('rejects a PDF extension when the uploaded bytes are not PDF data', async () => {
-      const bytes = Buffer.from('not a PDF document');
-      const response = await postJson(apiOrigin, '/api/auth/seller-application/portfolio-url', {
-        name: 'fake.pdf', contentType: 'application/pdf', size: bytes.length
-      });
-      assert.equal(response.status, 200);
-      const signed = await response.json();
-      const put = await fetch(signed.url, { method: signed.method, headers: signed.headers, body: bytes });
-      assert.equal(put.status, 200);
+    await t.test('rejects malformed bytes and incomplete chunk uploads', async () => {
+      const invalidBytes = Buffer.from('not a PDF document');
+      const { upload: invalidUpload } = await uploadPdf(apiOrigin, invalidBytes, 'fake.pdf');
       const countBefore = savedProfiles.length;
-      const submitted = await postJson(apiOrigin, '/api/auth/seller-application', applicationFor(signed.key, 'invalid'));
-      assert.equal(submitted.status, 400);
-      assert.match((await submitted.json()).error, /not a valid PDF/);
+      const invalid = await postJson(apiOrigin, '/api/auth/seller-application', applicationFor(invalidUpload.key, 'invalid'));
+      assert.equal(invalid.status, 400);
+      assert.match((await invalid.json()).error, /not a valid PDF/);
       assert.equal(savedProfiles.length, countBefore);
-    });
 
-    await t.test('rejects files larger than 10 MiB', async () => {
-      const response = await postJson(apiOrigin, '/api/auth/seller-application/portfolio-url', {
-        name: 'too-large.pdf', contentType: 'application/pdf', size: MAX_PDF_BYTES + 1
+      const incompleteBytes = pdfBytes(CHUNK_BYTES + 1);
+      const started = await postJson(apiOrigin, '/api/auth/seller-application/portfolio-url', {
+        name: 'incomplete.pdf', contentType: 'application/pdf', size: incompleteBytes.length
       });
-      assert.equal(response.status, 400);
-      assert.match((await response.json()).error, /no larger than 10 MB/);
+      const incompleteUpload = await started.json();
+      const first = await fetch(apiOrigin + '/api/auth/seller-application/portfolio/' + incompleteUpload.uploadId + '/chunks/0', {
+        method: 'PUT', headers: incompleteUpload.headers, body: incompleteBytes.subarray(0, CHUNK_BYTES)
+      });
+      assert.equal(first.status, 204);
+      const incomplete = await postJson(apiOrigin, '/api/auth/seller-application', applicationFor(incompleteUpload.key, 'incomplete'));
+      assert.equal(incomplete.status, 400);
+      assert.match((await incomplete.json()).error, /upload is incomplete/i);
     });
 
-    await t.test('signed admin links can view and download new and existing PDFs', async () => {
+    await t.test('retries identical chunks safely and rejects changed chunks', async () => {
+      const bytes = pdfBytes(700);
+      const response = await postJson(apiOrigin, '/api/auth/seller-application/portfolio-url', {
+        name: 'retry.pdf', contentType: 'application/pdf', size: bytes.length
+      });
+      const upload = await response.json();
+      const url = apiOrigin + '/api/auth/seller-application/portfolio/' + upload.uploadId + '/chunks/0';
+      const first = await fetch(url, { method: 'PUT', headers: upload.headers, body: bytes });
+      const retry = await fetch(url, { method: 'PUT', headers: upload.headers, body: bytes });
+      assert.equal(first.status, 204);
+      assert.equal(retry.status, 204);
+      const changed = Buffer.from(bytes);
+      changed[100] ^= 1;
+      const conflict = await fetch(url, { method: 'PUT', headers: upload.headers, body: changed });
+      assert.equal(conflict.status, 409);
+      assert.match((await conflict.json()).error, /does not match/i);
+    });
+
+    await t.test('database-backed PDFs and existing S3 records can be viewed or downloaded', async () => {
       const response = await fetch(apiOrigin + '/api/admin/seller-applications');
       assert.equal(response.status, 200);
       const rows = await response.json();
@@ -283,8 +383,13 @@ test('portfolio PDF uploads, validation, database association, and existing acce
       const newlySaved = rows.find(row => row.email === 'taylor.valid@example.test');
       assert.ok(existing?.portfolioUrl);
       assert.ok(newlySaved?.portfolioUrl);
+      assert.match(newlySaved.portfolioUrl, /\/api\/admin\/seller-applications\/.*\/portfolio$/);
       const newKey = savedProfiles.find(profile => profile.email === 'taylor.valid@example.test').portfolio_object_key;
-      for (const [url, expected] of [[existing.portfolioUrl, existingBytes], [newlySaved.portfolioUrl, objects.get(newKey).bytes]]) {
+      const uploadId = newKey.slice('dbportfolio:'.length);
+      for (const [url, expected] of [
+        [existing.portfolioUrl, existingBytes],
+        [apiOrigin + newlySaved.portfolioUrl, Buffer.concat([...chunks.get(uploadId).values()])]
+      ]) {
         const download = await fetch(url);
         assert.equal(download.status, 200);
         assert.equal(download.headers.get('content-type'), 'application/pdf');
@@ -292,25 +397,23 @@ test('portfolio PDF uploads, validation, database association, and existing acce
       }
     });
 
-    await t.test('reports missing S3 configuration instead of a generic server error', async () => {
-      const previousBucket = process.env.S3_BUCKET;
-      delete process.env.S3_BUCKET;
-      const missingApp = express();
-      missingApp.use(express.json());
-      authRoutes(missingApp, { getBucket: () => undefined, getStorage: getObjectStorage });
-      missingApp.use(errorHandler);
-      const missingServer = createServer(missingApp);
-      const missingOrigin = await listen(missingServer);
+    await t.test('database failures return a clear storage error', async () => {
+      const unavailableApp = express();
+      unavailableApp.use(express.json());
+      authRoutes(unavailableApp, {
+        transaction: async () => { throw new Error('database unavailable'); }
+      });
+      unavailableApp.use(errorHandler);
+      const unavailableServer = createServer(unavailableApp);
+      const unavailableOrigin = await listen(unavailableServer);
       try {
-        const response = await postJson(missingOrigin, '/api/auth/seller-application/portfolio-url', {
+        const response = await postJson(unavailableOrigin, '/api/auth/seller-application/portfolio-url', {
           name: 'portfolio.pdf', contentType: 'application/pdf', size: 100
         });
         assert.equal(response.status, 503);
-        assert.match((await response.json()).error, /storage is not configured/i);
+        assert.match((await response.json()).error, /storage is temporarily unavailable/i);
       } finally {
-        if (previousBucket === undefined) delete process.env.S3_BUCKET;
-        else process.env.S3_BUCKET = previousBucket;
-        await close(missingServer);
+        await close(unavailableServer);
       }
     });
   } finally {
@@ -319,7 +422,3 @@ test('portfolio PDF uploads, validation, database association, and existing acce
     await close(objectServer);
   }
 });
-
-function rowEmail(email) {
-  return email;
-}

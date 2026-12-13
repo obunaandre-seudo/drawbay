@@ -9,6 +9,7 @@ export default function adminRoutes(app, overrides = {}) {
   const getStorage = overrides.getStorage || getObjectStorage;
   const signStorageUrl = overrides.signStorageUrl || getSignedUrl;
   const sellerApplicationsQuery = overrides.sellerApplicationsQuery || query;
+  const sellerPortfolioQuery = overrides.sellerPortfolioQuery || query;
   const adminGuard = overrides.adminGuard || need('admin');
   const signPortfolioAccess = async key => {
     const bucket = getBucket();
@@ -106,6 +107,74 @@ export default function adminRoutes(app, overrides = {}) {
   app.get('/api/admin/payouts', need('admin'), wrap(async (_req,res) => { const { rows }=await query('SELECT id,seller_id,amount,status,created_at FROM payouts ORDER BY created_at DESC'); res.json(rows.map(p=>({id:p.id,sellerId:p.seller_id,amount:Number(p.amount),status:p.status,date:p.created_at.toISOString().slice(0,10)}))); }));
   app.get('/api/admin/audit', need('admin'), wrap(async (_req,res) => { const { rows }=await query("SELECT to_char(created_at,'YYYY-MM-DD HH24:MI:SS') AS when,who,what FROM audit ORDER BY id DESC LIMIT 1000"); res.json(rows); }));
   app.get('/api/admin/users', need('admin'), wrap(async (_req,res) => { const { rows }=await query('SELECT id,name,email,role,verified,created_at FROM users ORDER BY created_at DESC'); res.json(rows); }));
+  app.get('/api/admin/seller-applications/:id/portfolio', adminGuard, wrap(async (req,res) => {
+    const { rows } = await sellerPortfolioQuery(
+      "SELECT u.id,u.file_size FROM seller_profiles sp JOIN portfolio_pdf_uploads u ON sp.portfolio_object_key='dbportfolio:' || u.id::text WHERE sp.user_id=$1",
+      [req.params.id]
+    );
+    const upload = rows[0];
+    if (!upload) return res.status(404).json({ error: 'Portfolio PDF not found' });
+    const fileSize = Number(upload.file_size);
+    const requestedRange = req.get('range');
+    let start = 0;
+    let end = Math.min(fileSize - 1, 1024 * 1024 - 1);
+    let status = fileSize <= 1024 * 1024 ? 200 : 206;
+    if (requestedRange) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(requestedRange);
+      if (!match || (!match[1] && !match[2])) {
+        return res.status(416).set('Content-Range', 'bytes */' + fileSize).end();
+      }
+      if (match[1]) {
+        start = Number(match[1]);
+        const requestedEnd = match[2] ? Number(match[2]) : fileSize - 1;
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(requestedEnd) || start >= fileSize || requestedEnd < start) {
+          return res.status(416).set('Content-Range', 'bytes */' + fileSize).end();
+        }
+        end = Math.min(requestedEnd, start + 1024 * 1024 - 1, fileSize - 1);
+      } else {
+        const suffixSize = Number(match[2]);
+        if (!Number.isSafeInteger(suffixSize) || suffixSize < 1) {
+          return res.status(416).set('Content-Range', 'bytes */' + fileSize).end();
+        }
+        start = Math.max(0, fileSize - Math.min(suffixSize, 1024 * 1024));
+        end = fileSize - 1;
+      }
+      status = 206;
+    }
+    const firstChunk = Math.floor(start / (1024 * 1024));
+    const lastChunk = Math.floor(end / (1024 * 1024));
+    const { rows: chunks } = await sellerPortfolioQuery(
+      'SELECT chunk_number,data FROM portfolio_pdf_chunks WHERE upload_id=$1 AND chunk_number BETWEEN $2 AND $3 ORDER BY chunk_number',
+      [upload.id, firstChunk, lastChunk]
+    );
+    if (chunks.length !== lastChunk - firstChunk + 1) {
+      return res.status(503).json({ error: 'Portfolio PDF is temporarily unavailable' });
+    }
+    const pieces = [];
+    for (let index = 0; index < chunks.length; index++) {
+      const chunkNumber = firstChunk + index;
+      const data = Buffer.from(chunks[index].data);
+      if (Number(chunks[index].chunk_number) !== chunkNumber) {
+        return res.status(503).json({ error: 'Portfolio PDF is temporarily unavailable' });
+      }
+      const localStart = Math.max(0, start - chunkNumber * 1024 * 1024);
+      const localEnd = Math.min(data.length, end - chunkNumber * 1024 * 1024 + 1);
+      pieces.push(data.subarray(localStart, localEnd));
+    }
+    const pdf = Buffer.concat(pieces);
+    if (pdf.length !== end - start + 1) {
+      return res.status(503).json({ error: 'Portfolio PDF is temporarily unavailable' });
+    }
+    const headers = {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'inline; filename="portfolio.pdf"',
+      'Content-Length': String(pdf.length),
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'private, no-store'
+    };
+    if (status === 206) headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + fileSize;
+    res.status(status).set(headers).send(pdf);
+  }));
   app.get('/api/admin/seller-applications', adminGuard, wrap(async (_req,res) => {
     const { rows } = await sellerApplicationsQuery(`SELECT u.id,u.name,u.email,u.created_at,sp.studio,sp.bio,sp.location,sp.phone,sp.country,sp.city,
       sp.professional_title,sp.years_experience,sp.registration_body,sp.license_number,sp.specializations,
@@ -115,7 +184,9 @@ export default function adminRoutes(app, overrides = {}) {
     res.json(await Promise.all(rows.map(async application => ({
       ...application,
       portfolioUrl: application.portfolio_object_key
-        ? await signPortfolioAccess(application.portfolio_object_key)
+        ? application.portfolio_object_key.startsWith('dbportfolio:')
+          ? '/api/admin/seller-applications/' + encodeURIComponent(application.id) + '/portfolio'
+          : await signPortfolioAccess(application.portfolio_object_key)
         : null
     }))));
   }));

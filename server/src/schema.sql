@@ -48,6 +48,20 @@ ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS linkedin_url text NOT NULL 
 ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS portfolio_object_key text;
 ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS declarations jsonb NOT NULL DEFAULT '{}'::jsonb;
 
+CREATE TABLE IF NOT EXISTS portfolio_pdf_uploads (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  file_name text NOT NULL,
+  file_size integer NOT NULL CHECK (file_size BETWEEN 1 AND 10485760),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  attached_at timestamptz
+);
+CREATE TABLE IF NOT EXISTS portfolio_pdf_chunks (
+  upload_id uuid NOT NULL REFERENCES portfolio_pdf_uploads(id) ON DELETE CASCADE,
+  chunk_number smallint NOT NULL CHECK (chunk_number BETWEEN 0 AND 9),
+  data bytea NOT NULL CHECK (octet_length(data) BETWEEN 1 AND 1048576),
+  PRIMARY KEY (upload_id, chunk_number)
+);
+
 CREATE TABLE IF NOT EXISTS projects (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,

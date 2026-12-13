@@ -103,12 +103,21 @@ export const uploadSellerPortfolio = async (file: File) => {
   if (!file.name.toLowerCase().endsWith('.pdf') || file.size < 1 || file.size > maxBytes || !prefix.includes('%PDF-')) {
     throw new ApiError('Choose a valid PDF file no larger than 10 MB.',400);
   }
-  const signed = await request<{key:string;url:string;method:'PUT';headers:Record<string,string>}>('/auth/seller-application/portfolio-url',{
+  const upload = await request<{key:string;uploadId:string;chunkSize:number;headers:Record<string,string>}>('/auth/seller-application/portfolio-url',{
     method:'POST',body:JSON.stringify({name:file.name,contentType:'application/pdf',size:file.size})
   });
-  const response = await fetch(signed.url,{method:signed.method,headers:signed.headers,body:file});
-  if (!response.ok) throw new ApiError('Portfolio PDF storage rejected the upload (HTTP '+response.status+'). Please try again.',response.status);
-  return { key:signed.key,name:file.name };
+  const base = apiBase.replace(/\/+$/,'');
+  for (let offset = 0, index = 0; offset < file.size; offset += upload.chunkSize, index++) {
+    const response = await fetch(
+      base + '/auth/seller-application/portfolio/' + encodeURIComponent(upload.uploadId) + '/chunks/' + index,
+      { method:'PUT',headers:upload.headers,body:file.slice(offset,offset + upload.chunkSize),credentials:'same-origin' }
+    );
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new ApiError(body?.error || 'Portfolio PDF storage failed (HTTP ' + response.status + '). Please try again.',response.status);
+    }
+  }
+  return { key:upload.key,name:file.name };
 };
 export async function submitSellerApplication(application: Record<string,unknown>) {
   const result = await request<{message:string;referralCode:string;user:{role:Role}}>('/auth/seller-application',{method:'POST',body:JSON.stringify(application)});
