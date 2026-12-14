@@ -52,7 +52,10 @@ export default function Professionals() {
             <span>{profile.name}{profile.location ? ` · ${profile.location}` : ''}</span>
           </div>
         </div>
-        <span className={profile.verified ? 'professional-badge is-verified' : 'professional-badge'}>{profile.verified ? 'Verified Badge' : 'Approved profile'}</span>
+        <span className={`professional-badge ${profile.verified ? 'is-verified' : 'is-admin-approved'}`}>
+          {!profile.verified && <svg className="professional-badge-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.25 8.25 3 3L12.75 4.75"/></svg>}
+          {profile.verified ? 'Verified Badge' : 'Approved by admin'}
+        </span>
         <p className="professional-profile-bio">{profile.bio || 'Open this profile to learn more about this professional and view their work.'}</p>
         {!!profile.specializations?.length && <div className="professional-specializations">{profile.specializations.slice(0, 4).map(item => <span key={item}>{item}</span>)}</div>}
         <span className="professional-profile-link">View profile <span aria-hidden="true">↗</span></span>

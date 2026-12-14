@@ -393,6 +393,8 @@ h1,h2,h3{color:var(--ink);letter-spacing:-.035em}h1{font-size:clamp(2rem,4.5vw,3
 .professional-profile-name>span{display:block;overflow-wrap:anywhere;color:var(--mut);font-size:.7rem;line-height:1.5}
 .professional-badge{display:inline-flex;align-items:center;min-height:25px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--mut);font-size:.65rem;font-weight:650}
 .professional-badge.is-verified{border-color:color-mix(in srgb,var(--acc) 35%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--surface));color:var(--acc)}
+.professional-badge.is-admin-approved{gap:5px;border-color:color-mix(in srgb,var(--acc) 35%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--surface));color:var(--acc)}
+.professional-badge-check{width:13px;height:13px;flex:0 0 13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .professional-profile-bio{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;margin:0;color:var(--mut);font-size:.77rem;line-height:1.65}
 .professional-specializations{display:flex;flex-wrap:wrap;gap:6px}
 .professional-specializations span{padding:5px 8px;border-radius:999px;background:color-mix(in srgb,var(--acc) 8%,var(--surface));color:var(--ink);font-size:.62rem}
