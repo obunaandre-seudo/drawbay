@@ -33,7 +33,7 @@ Required production environment:
 
 - `DATABASE_URL` for managed PostgreSQL. Set `DATABASE_SSL=true` when the database provider requires TLS.
 - `JWT_SECRET`, a unique random value with at least 32 characters.
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD`; the initial admin password must be at least 16 characters.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`; the initial admin password must be at least 8 characters.
 - `APP_URL`, the public HTTPS origin.
 - `PAYSTACK_SECRET_KEY`, a live secret key. Configure Paystack webhook URL as `https://your-domain/api/payments/paystack/webhook` and enable `charge.success`, `transfer.success`, `transfer.failed`, and `transfer.reversed` events.
 - `RESEND_API_KEY` and `EMAIL_FROM` for verification and password recovery messages.

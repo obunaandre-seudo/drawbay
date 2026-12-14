@@ -21,7 +21,7 @@ export function AuthForm({role,mode}:{role:Role;mode:'sign-in'|'sign-up'|'forgot
     setErr(x);if(Object.keys(x).length)return;
     setBusy(true);
     try{
-      if(mode==='sign-in'){await api.signIn(role,v.email,v.password);const target=params.get('returnTo')||`/${role}/dashboard`;nav(target.startsWith('/')&&!target.startsWith('//')?target:`/${role}/dashboard`,{replace:true});return;}
+      if(mode==='sign-in'){const user=await api.signIn(role,v.email,v.password);const target=user.role==='admin'?'/admin/dashboard':params.get('returnTo')||`/${user.role}/dashboard`;nav(target.startsWith('/')&&!target.startsWith('//')?target:`/${user.role}/dashboard`,{replace:true});return;}
       if(mode==='sign-up'){const r:any=await api.signUp(role as Exclude<Role,'admin'>,v.name,v.email,v.password,v.referralCode);nav(`/${role}/dashboard`,{replace:true,state:{accountCreated:true,referralCode:r.referralCode}});return;}
       if(mode==='forgot-password'){const r:any=await api.requestPasswordReset(v.email);setDone(r.message);return;}
       if(mode==='reset-password'){const r:any=await api.resetPassword(token,v.password);setDone(r.message);return;}
@@ -36,7 +36,7 @@ export function AuthForm({role,mode}:{role:Role;mode:'sign-in'|'sign-up'|'forgot
       <div className="auth-visual-copy"><small>GOOD IDEAS START HERE</small><h2>Give your next idea<br/><em>a place to begin.</em></h2><p>Thoughtful architectural plans from independent designers, ready for what comes next.</p></div>
       <div className="auth-visual-footer"><span>DESIGN WITH INTENTION</span><span>01 — 03</span></div>
     </section>}
-    <div className="auth-content"><Link to="/"><Logo/></Link><span className="auth-eyebrow">{role.toUpperCase()} ACCOUNT</span><h1>{mode==='sign-in'?'Welcome back':`${role[0].toUpperCase()+role.slice(1)} · ${title}`}</h1>
+    <div className="auth-content"><Link to="/"><Logo/></Link><span className="auth-eyebrow">{role==='buyer'&&mode==='sign-in'?'BUYER / ADMIN ACCOUNT':`${role.toUpperCase()} ACCOUNT`}</span><h1>{mode==='sign-in'?'Welcome back':`${role[0].toUpperCase()+role.slice(1)} · ${title}`}</h1>
     {mode==='sign-in'&&<p className="auth-intro">Sign in to continue to your Guaranteed Impressions account.</p>}
     {mode==='verify-email'?<div>{err.form&&<p className="err" role="alert">{err.form}</p>}{done?<><p className="ok" role="status">{done}</p><Link className="btn" to={`/${role}/sign-in`}>Continue to sign in</Link></>:busy?<p role="status">Verifying your link…</p>:<><p>Use the verification link we sent to your email address.</p><form onSubmit={async e=>{e.preventDefault();setBusy(true);try{const r:any=await api.resendVerification(v.email);setDone(r.message)}catch(ex:any){setErr({form:ex.message})}finally{setBusy(false)}}}><Field label="Email" type="email" value={v.email} onChange={set('email')}/><button className="btn" disabled={busy}>Resend verification email</button></form></>}</div>:
     <>{done?<p className="ok" role="status">{done}</p>:<form onSubmit={submit} noValidate>

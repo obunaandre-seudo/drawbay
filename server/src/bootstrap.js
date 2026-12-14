@@ -3,7 +3,7 @@ import { query, hash } from './lib.js';
 export async function seedAdmin({ env = process.env, execute = query, hashPassword = hash, logger = console } = {}) {
   const email = String(env.ADMIN_EMAIL || '').trim().toLowerCase();
   const password = env.ADMIN_PASSWORD || '';
-  const minimumPasswordLength = env.NODE_ENV === 'production' ? 16 : 12;
+  const minimumPasswordLength = 8;
   if (!email || password.length < minimumPasswordLength) {
     logger.warn(`Admin account was not seeded. Set ADMIN_EMAIL and an ADMIN_PASSWORD of at least ${minimumPasswordLength} characters to create one.`);
     return;

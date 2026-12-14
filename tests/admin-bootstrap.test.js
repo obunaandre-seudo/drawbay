@@ -31,10 +31,21 @@ test('does not attempt to seed when the password is too short', async () => {
   let called = false;
   let warning = '';
   await seedAdmin({
-    env: { ADMIN_EMAIL: 'admin@example.test', ADMIN_PASSWORD: 'short' },
+    env: { ADMIN_EMAIL: 'admin@example.test', ADMIN_PASSWORD: 'short', NODE_ENV: 'production' },
     execute: async () => { called = true; return { rows: [] }; },
     logger: { info() {}, warn: message => { warning = message; } }
   });
   assert.equal(called, false);
-  assert.match(warning, /at least 12 characters/);
+  assert.match(warning, /at least 8 characters/);
+});
+
+test('seeds an admin when the production password meets the eight-character minimum', async () => {
+  let called = false;
+  await seedAdmin({
+    env: { ADMIN_EMAIL: 'admin@example.test', ADMIN_PASSWORD: 'pass-123', NODE_ENV: 'production' },
+    execute: async () => { called = true; return { rows: [{ id: 'admin-id' }] }; },
+    hashPassword: password => `hashed:${password}`,
+    logger: { info() {}, warn() {} }
+  });
+  assert.equal(called, true);
 });

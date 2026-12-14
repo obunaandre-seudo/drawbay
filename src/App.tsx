@@ -25,7 +25,6 @@ const AuthSellerSignIn = lazy(() => import('./pages/auth/SellerSignIn'));
 const AuthSellerForgotPassword = lazy(() => import('./pages/auth/SellerForgotPassword'));
 const AuthSellerResetPassword = lazy(() => import('./pages/auth/SellerResetPassword'));
 const AuthSellerVerifyEmail = lazy(() => import('./pages/auth/SellerVerifyEmail'));
-const AuthAdminSignIn = lazy(() => import('./pages/auth/AdminSignIn'));
 const MarketMarketplace = lazy(() => import('./pages/market/Marketplace'));
 const MarketAllProjects = lazy(() => import('./pages/market/AllProjects'));
 const MarketProjectDetail = lazy(() => import('./pages/market/ProjectDetail'));
@@ -118,7 +117,6 @@ export default function App() { return <BrowserRouter><Suspense fallback={<PageL
     <Route path="/seller/forgot-password" element={<AuthSellerForgotPassword/>}/>
     <Route path="/seller/reset-password" element={<AuthSellerResetPassword/>}/>
     <Route path="/seller/verify-email" element={<AuthSellerVerifyEmail/>}/>
-    <Route path="/admin/sign-in" element={<AuthAdminSignIn/>}/>
     <Route path="/marketplace" element={<MarketMarketplace/>}/>
     <Route path="/professionals" element={<MarketProfessionals/>}/>
     <Route path="/projects" element={<MarketAllProjects/>}/>

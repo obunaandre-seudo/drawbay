@@ -30,8 +30,10 @@ export default function authRoutes(app, overrides = {}) {
   const getBucket = overrides.getBucket || getStorageBucket;
   const getStorage = overrides.getStorage || getObjectStorage;
   const signStorageUrl = overrides.signStorageUrl || getSignedUrl;
+  const runQuery = overrides.query || query;
   const runTransaction = overrides.transaction || transaction;
   const hashPassword = overrides.hash || hash;
+  const checkPassword = overrides.check || check;
   const signSession = overrides.sign || sign;
   const toSafeUser = overrides.safeUser || safeUser;
   const writeLog = overrides.log || log;
@@ -273,11 +275,13 @@ export default function authRoutes(app, overrides = {}) {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
     const role = req.body?.role;
-    const { rows } = await query('SELECT id,role,name,email,pass,verified,referral_code FROM users WHERE email=$1', [email]);
+    const { rows } = await runQuery('SELECT id,role,name,email,pass,verified,referral_code FROM users WHERE email=$1', [email]);
     const user = rows[0];
-    if (!user || !check(password, user.pass) || (role && role !== user.role)) return res.status(401).json({ error: 'Email or password is incorrect' });
-    res.setHeader('Set-Cookie', sessionCookie(sign(user)));
-    res.json({ user: safeUser(user) });
+    const roleAllowed = role === 'buyer' && (user?.role === 'buyer' || user?.role === 'admin')
+      || role === 'seller' && user?.role === 'seller';
+    if (!user || !checkPassword(password, user.pass) || !roleAllowed) return res.status(401).json({ error: 'Email or password is incorrect' });
+    res.setHeader('Set-Cookie', sessionCookie(signSession(user)));
+    res.json({ user: toSafeUser(user) });
   }));
 
   app.post('/api/auth/logout', (_req,res) => { res.setHeader('Set-Cookie',`drawbay_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`); res.json({ok:true}); });

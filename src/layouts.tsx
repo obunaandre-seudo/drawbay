@@ -14,7 +14,7 @@ export function PublicLayout() {
     </div>
   </header>
   <div id="main"><Outlet/></div><Toaster/>
-  <footer className="foot"><div><Logo/><p>The marketplace for Verified Building Plans and Professionals</p></div><div><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><Link to="/refund-policy">Refunds</Link><Link to="/seller-agreement">Seller agreement</Link></div><div><Link to="/seller/sign-in">Seller sign-in</Link><Link to="/buyer/sign-in">Buyer sign-in</Link><Link to="/admin/sign-in">Admin</Link></div></footer></>;
+  <footer className="foot"><div><Logo/><p>The marketplace for Verified Building Plans and Professionals</p></div><div><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><Link to="/refund-policy">Refunds</Link><Link to="/seller-agreement">Seller agreement</Link></div><div><Link to="/seller/sign-in">Seller sign-in</Link><Link to="/buyer/sign-in">Buyer sign-in</Link></div></footer></>;
 }
 const NAV:Record<Role,[string,string][]> = {
  buyer:[['dashboard','Overview'],['purchases','Purchases'],['downloads','Downloads'],['referrals','Referrals'],['profile','Profile'],['notifications','Notifications'],['support','Support']],
@@ -23,7 +23,7 @@ const NAV:Record<Role,[string,string][]> = {
 export function DashLayout({role}:{role:Role}) {
   const db=useDb(); const [o,setO]=useState(false); const loc=useLocation();
   if(!stateReady) return <main className="center" aria-busy="true">Loading your account…</main>;
-  if(!db.session) return <Navigate to={`/${role}/sign-in`} replace/>;
+  if(!db.session) return <Navigate to={role==='admin'?'/buyer/sign-in?returnTo=%2Fadmin%2Fdashboard':`/${role}/sign-in`} replace/>;
   if(db.session!==role) return <Navigate to="/access-denied" replace/>;
   const crumbs=loc.pathname.split('/').filter(Boolean);
   const signupNotice=loc.state as {accountCreated?:boolean;referralCode?:string}|null;

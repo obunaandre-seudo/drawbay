@@ -12,7 +12,7 @@ try {
     if(missing.length)throw new Error(`Missing production configuration: ${missing.join(', ')}`);
     if(!process.env.APP_URL.startsWith('https://'))throw new Error('APP_URL must use HTTPS in production');
     if(!process.env.PAYSTACK_SECRET_KEY.startsWith('sk_live_'))throw new Error('Production requires a live Paystack secret key');
-    if(process.env.ADMIN_PASSWORD.length<16)throw new Error('ADMIN_PASSWORD must contain at least 16 characters');
+    if(process.env.ADMIN_PASSWORD.length<8)throw new Error('ADMIN_PASSWORD must contain at least 8 characters');
   }
   await migrate();
   await seedAdmin();
