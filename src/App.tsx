@@ -32,6 +32,7 @@ const MarketProjectDetail = lazy(() => import('./pages/market/ProjectDetail'));
 const MarketCategoryPage = lazy(() => import('./pages/market/CategoryPage'));
 const MarketSearchResults = lazy(() => import('./pages/market/SearchResults'));
 const MarketSellerProfilePublic = lazy(() => import('./pages/market/SellerProfilePublic'));
+const MarketProfessionals = lazy(() => import('./pages/market/Professionals'));
 const MarketWishlist = lazy(() => import('./pages/market/Wishlist'));
 const MarketCart = lazy(() => import('./pages/market/Cart'));
 const MarketCheckout = lazy(() => import('./pages/market/Checkout'));
@@ -119,6 +120,7 @@ export default function App() { return <BrowserRouter><Suspense fallback={<PageL
     <Route path="/seller/verify-email" element={<AuthSellerVerifyEmail/>}/>
     <Route path="/admin/sign-in" element={<AuthAdminSignIn/>}/>
     <Route path="/marketplace" element={<MarketMarketplace/>}/>
+    <Route path="/professionals" element={<MarketProfessionals/>}/>
     <Route path="/projects" element={<MarketAllProjects/>}/>
     <Route path="/projects/:slug" element={<MarketProjectDetail/>}/>
     <Route path="/categories/:slug" element={<MarketCategoryPage/>}/>
