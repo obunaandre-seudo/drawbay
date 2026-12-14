@@ -134,7 +134,7 @@ export function Welcome() {
           <span className="home-building-caption"><span><small>{story.label}</small><strong>{availableCategories[index]}</strong></span><i aria-hidden="true">↗</i></span>
         </Link>)}
       </div>
-      <div className="home-gallery-footer"><span>DESIGNED FOR THE WAY YOU WANT TO LIVE</span><Link to="/categories">View all project types <span aria-hidden="true">↗</span></Link></div>
+      <div className="home-gallery-footer"><span>DESIGNED FOR THE WAY YOU WANT TO LIVE</span><Link to="/marketplace">Browse all building plans <span aria-hidden="true">↗</span></Link></div>
     </section>
 
     <section className="home-featured" aria-labelledby="home-featured-title">
@@ -161,7 +161,7 @@ export function Welcome() {
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h24v22H4zM4 15h11v12M15 5v10h13M20 15v6h8M8 9h3m5 12h3"/></svg>
           <h3>Find a plan that fits</h3><p>Browse plans by type, style and project details. Compare what is available and save the designs you want to revisit.</p><i aria-hidden="true">↗</i>
         </Link>
-        <Link className="home-platform-card" to="/about" data-home-reveal>
+        <Link className="home-platform-card" to="/professionals" data-home-reveal>
           <span>02 / GET TO KNOW THE STUDIO</span>
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="10" r="5"/><path d="M2.5 27a8.5 8.5 0 0 1 17 0M21 6h8v14h-8zM23.5 10h3m-3 4h3m-5.5 13H29"/></svg>
           <h3>Meet the people behind it</h3><p>Visit professional profiles to see their work, learn about their experience and check verification details.</p><i aria-hidden="true">↗</i>
