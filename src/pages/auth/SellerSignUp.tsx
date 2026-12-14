@@ -9,7 +9,7 @@ const steps = [
   { slug: 'personal', label: 'Personal', title: 'The person behind the practice', intro: 'Let’s start with how to reach you.' },
   { slug: 'professional', label: 'Professional', title: 'Your practice, in focus', intro: 'Tell us about your experience and the work you do.' },
   { slug: 'portfolio', label: 'Portfolio', title: 'Show us how you think', intro: 'A little context helps our review team understand your work.' },
-  { slug: 'security', label: 'Security', title: 'Make this space yours', intro: 'Create a secure sign-in for your DrawBay account.' },
+  { slug: 'security', label: 'Security', title: 'Make this space yours', intro: 'Create a secure sign-in for your Guaranteed Impressions account.' },
   { slug: 'review', label: 'Review', title: 'A final look, then it’s ours', intro: 'Review your application and confirm the professional declarations.' }
 ] as const;
 type Step = typeof steps[number]['slug'];
@@ -177,8 +177,8 @@ export default function SellerSignUp() {
   const reviewRow = (label:string,value:string|number|undefined) => <div className="seller-review-row" key={label}><dt>{label}</dt><dd>{value||'Not provided'}</dd></div>;
 
   return <main className="seller-apply">
-    <header className="seller-apply-top"><Link to="/" aria-label="DrawBay home"><Logo/></Link>
-      <span className="seller-top-note"><span className="seller-top-prompt">SELL WITH DRAWBAY <i/></span><Link to="/seller/sign-in"><span className="seller-desktop-label">Already a member? Sign in</span><span className="seller-mobile-label">Sign in</span></Link></span>
+    <header className="seller-apply-top"><Link to="/" aria-label="Guaranteed Impressions home"><Logo/></Link>
+      <span className="seller-top-note"><span className="seller-top-prompt">SELL WITH GUARANTEED IMPRESSIONS <i/></span><Link to="/seller/sign-in"><span className="seller-desktop-label">Already a member? Sign in</span><span className="seller-mobile-label">Sign in</span></Link></span>
     </header>
     <div className="seller-apply-shell">
       <aside className="seller-apply-aside">
@@ -186,7 +186,7 @@ export default function SellerSignUp() {
         <div className="seller-aside-copy"><p className="seller-kicker">A PLACE FOR YOUR WORK</p><h1>Make room<br/>for <em>what’s next.</em></h1>
           <p>Bring your considered designs to the people ready to build them. Start with a simple introduction.</p>
         </div>
-        <div className="seller-aside-footer"><span>DRAWBAY · PROFESSIONAL NETWORK</span><span>EST. FOR MAKERS</span></div>
+        <div className="seller-aside-footer"><span>GUARANTEED IMPRESSIONS · PROFESSIONAL NETWORK</span><span>EST. FOR MAKERS</span></div>
       </aside>
       <section className="seller-apply-main">
         <div className="seller-form-header"><div><p className="seller-kicker">SELLER APPLICATION <span>·</span> 2026</p>

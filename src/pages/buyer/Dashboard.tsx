@@ -51,7 +51,7 @@ export default function BuyerDashboard(){
       <aside className="dashboard-panel buyer-shortcuts-panel"><header className="dashboard-panel-heading"><div><span className="dashboard-eyebrow">QUICK LINKS</span><h2>Keep moving</h2></div><span className="buyer-shortcut-spark" aria-hidden="true">✳</span></header>
         <Link className="buyer-shortcut" to="/marketplace"><span className="shortcut-index">01</span><span><strong>Browse the collection</strong><small>Discover plans for your next build</small></span><Arrow/></Link>
         <Link className="buyer-shortcut" to="/buyer/downloads"><span className="shortcut-index">02</span><span><strong>Your project files</strong><small>Get links to your purchased plans</small></span><Arrow/></Link>
-        <Link className="buyer-shortcut" to="/buyer/referrals"><span className="shortcut-index">03</span><span><strong>Refer &amp; earn</strong><small>Share DrawBay with your network</small></span><Arrow/></Link>
+        <Link className="buyer-shortcut" to="/buyer/referrals"><span className="shortcut-index">03</span><span><strong>Refer &amp; earn</strong><small>Share Guaranteed Impressions with your network</small></span><Arrow/></Link>
         <div className="buyer-shortcut-footer"><span>BUILT FOR YOUR NEXT CHAPTER</span><i>GI</i></div>
       </aside>
     </div>

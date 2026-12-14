@@ -58,7 +58,7 @@ h1,h2,h3,.logo{font-family:Fraunces,Georgia,serif;font-weight:600}img{max-width:
 .seller-kicker{margin:0 0 15px;color:var(--apply-gold);font:600 .68rem/1.4 Inter,system-ui,sans-serif;letter-spacing:.2em}
 .seller-aside-copy h1{font:500 clamp(3rem,5.5vw,5.8rem)/.98 Fraunces,Georgia,serif;letter-spacing:-.055em;margin:0 0 24px;color:#f5f0e5}
 .seller-aside-copy h1 em{font-weight:400;color:#c5a674}.seller-aside-copy>p:last-child{max-width:360px;color:#c5c1b6;font-size:.98rem;line-height:1.8}
-.seller-aside-footer{display:flex;align-items:center;justify-content:space-between;color:#a8a397;font:10px/1.4 monospace;letter-spacing:.14em}.seller-aside-footer:before{content:"";margin-right:10px}.seller-aside-footer span:first-child{margin-right:auto}
+.seller-aside-footer{display:flex;align-items:center;justify-content:space-between;color:#a8a397;font:8px/1.4 monospace;letter-spacing:.08em}.seller-aside-footer:before{content:"";margin-right:10px}.seller-aside-footer span:first-child{margin-right:auto}
 .seller-apply-main{padding:clamp(38px,6vw,88px) clamp(24px,7vw,100px) 25px;min-width:0;max-width:940px;width:100%;margin:0 auto}
 .seller-form-header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}.seller-form-header .seller-kicker{margin-bottom:13px}.seller-form-header .seller-kicker span{padding:0 5px;color:#c4b598}
 .seller-form-header h2{margin:0;color:var(--apply-ink);font:500 clamp(2rem,4vw,3rem)/1.1 Fraunces,Georgia,serif;letter-spacing:-.035em}

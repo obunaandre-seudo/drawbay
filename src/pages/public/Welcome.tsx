@@ -84,12 +84,12 @@ export function Welcome() {
           <Link className="home-button home-button-primary" to="/professionals">Find a Professional <span aria-hidden="true">↗</span></Link>
           <Link className="home-button home-button-secondary" to="/seller/sign-up">Sell Your Plan <span aria-hidden="true">↗</span></Link>
         </div>
-        <div className="home-trust-strip" role="list" aria-label="DrawBay trust features">
+        <div className="home-trust-strip" role="list" aria-label="Guaranteed Impressions trust features">
           <Link className="home-trust-item" to="/professionals" role="listitem" aria-label="Find verified building professionals">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 1.5 3.1.5.5 3.1L20 11l-1.7 2.9-.5 3.1-3.1.5L12 19l-2.7-1.5-3.1-.5-.5-3.1L4 11l1.7-2.9.5-3.1 3.1-.5L12 3Z" /><path d="m9 11 2 2 4-4" /></svg>
             <strong>Verified Badge</strong>
           </Link>
-          <Link className="home-trust-item" to="/faq" role="listitem" aria-label="Read about DrawBay payment protection">
+          <Link className="home-trust-item" to="/faq" role="listitem" aria-label="Read about Guaranteed Impressions payment protection">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.4-2.8 7.8-7 10-4.2-2.2-7-5.6-7-10V6l7-3Z" /><path d="m9 12 2 2 4-4" /></svg>
             <strong>Escrow Protected</strong>
           </Link>
@@ -153,7 +153,7 @@ export function Welcome() {
     <section className="home-platform" aria-labelledby="home-platform-title">
       <div className="home-platform-heading" data-home-reveal>
         <span>MORE THAN A PLAN LIBRARY</span>
-        <div><h2 id="home-platform-title">A clearer path from <em>idea to next step.</em></h2><p>DrawBay brings building plans, independent studios and secure online checkout together, so you can explore your options and move forward with confidence.</p></div>
+        <div><h2 id="home-platform-title">A clearer path from <em>idea to next step.</em></h2><p>Guaranteed Impressions brings building plans, independent studios and secure online checkout together, so you can explore your options and move forward with confidence.</p></div>
       </div>
       <div className="home-platform-cards">
         <Link className="home-platform-card" to="/marketplace" data-home-reveal>
@@ -191,7 +191,7 @@ export function Welcome() {
       </div>
     </section>
 
-    <section className="home-guide-band" aria-label="Interactive DrawBay account guide" data-home-reveal>
+    <section className="home-guide-band" aria-label="Interactive Guaranteed Impressions account guide" data-home-reveal>
       <div><span className="home-section-tag">YOUR FIELD GUIDE</span><h2>First time here?</h2><p>Take a quick tour of the buyer and professional journeys.</p></div>
       <AccountGuide />
       <span className="home-guide-mark" aria-hidden="true">D</span>
@@ -213,13 +213,13 @@ export function Welcome() {
         <span className="home-section-tag">GROW YOUR NEXT STEP</span>
         <h2 id="home-opportunities-title">Skills Academy / Employment</h2>
         <p>Professional development, practical training and employment opportunities for architects and artisans.</p>
-        <p className="home-opportunities-note">Training details and job listings are not published here yet. Contact DrawBay to register your interest.</p>
+        <p className="home-opportunities-note">Training details and job listings are not published here yet. Contact Guaranteed Impressions to register your interest.</p>
       </div>
       <div className="home-opportunity-grid">
         <article className="home-opportunity-card" data-home-reveal>
           <span>01 / TRAINING</span>
           <h3>Skills Academy</h3>
-          <p>Ask the DrawBay team about professional development and practical training.</p>
+          <p>Ask the Guaranteed Impressions team about professional development and practical training.</p>
           <Link to="/contact">Ask about training <span aria-hidden="true">↗</span></Link>
         </article>
         <article className="home-opportunity-card" data-home-reveal>
@@ -239,7 +239,7 @@ export function Welcome() {
         <h2 id="home-closing-title">Make room for <em>what’s next.</em></h2>
         <Link to="/marketplace">Explore building plans <span aria-hidden="true">↗</span></Link>
       </div>
-      <span className="home-closing-index" aria-hidden="true">DRAWBAY · BUILD YOUR NEXT</span>
+      <span className="home-closing-index" aria-hidden="true">GUARANTEED IMPRESSIONS · BUILD YOUR NEXT</span>
     </section>
   </main>;
 }

@@ -62,7 +62,7 @@ export default function Professionals() {
       </Link>)}
     </div> : <div className="professional-empty">
       <h2>{query ? 'No professionals match that search.' : 'Professional profiles are coming soon.'}</h2>
-      <p>{query ? 'Try a different name, specialty, or location.' : 'Please check back as verified building professionals join DrawBay.'}</p>
+      <p>{query ? 'Try a different name, specialty, or location.' : 'Please check back as verified building professionals join Guaranteed Impressions.'}</p>
       {query && <button className="btn ghost" type="button" onClick={() => { setSearch(''); setParams({}, { replace: true }); }}>Clear search</button>}
     </div>}
   </main>;

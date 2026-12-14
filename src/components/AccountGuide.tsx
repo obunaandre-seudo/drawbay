@@ -27,7 +27,7 @@ const buyerSlides: Slide[] = [
   {
     kicker: '02 / YOUR DASHBOARD',
     title: 'Your account is ready to explore.',
-    copy: 'After signup, DrawBay takes you straight to your dashboard. Your referral code appears in a welcome notice. Open referral details to copy and share it.',
+    copy: 'After signup, Guaranteed Impressions takes you straight to your dashboard. Your referral code appears in a welcome notice. Open referral details to copy and share it.',
     note: 'Come back to your dashboard any time to find your account tools.',
     screen: 'buyer-ready', route: '/buyer/dashboard', annotation: 'Your new referral code is waiting in your dashboard.', target: [77, 57]
   },
@@ -62,7 +62,7 @@ const buyerSlides: Slide[] = [
   {
     kicker: '07 / YOUR DOWNLOADS',
     title: 'Find your purchased files again.',
-    copy: 'DrawBay keeps files from confirmed orders in your account Downloads area, ready when you need them.',
+    copy: 'Guaranteed Impressions keeps files from confirmed orders in your account Downloads area, ready when you need them.',
     note: 'Sign in and return to Downloads to open your files.',
     screen: 'buyer-downloads', route: '/buyer/downloads', annotation: 'Open purchased files from Downloads.', target: [67, 67]
   }
@@ -72,7 +72,7 @@ const sellerSlides: Slide[] = [
   {
     kicker: '01 / A WARM INTRODUCTION',
     title: 'First, the person behind the practice.',
-    copy: 'Add your name, contact details, country, and city so the DrawBay team knows who to reach.',
+    copy: 'Add your name, contact details, country, and city so the Guaranteed Impressions team knows who to reach.',
     note: 'Your progress is saved in this browser as you go.',
     screen: 'seller-personal', route: '/seller/sign-up/personal', annotation: 'Start with your personal details.', target: [54, 58]
   },
@@ -134,7 +134,7 @@ function MockField({ label, value = 'Your details', compact = false }: { label: 
 function ScreenContent({ screen }: { screen: Screen }) {
   if (screen === 'choose') return <div className="guide-screen-choice">
     <div className="guide-mock-eyebrow">YOUR NEXT CHAPTER STARTS HERE</div>
-    <h3>What brings you to DrawBay?</h3>
+    <h3>What brings you to Guaranteed Impressions?</h3>
     <p>Choose the path that feels like you.</p>
     <div className="guide-choice-cards">
       <div className="guide-choice-card"><span className="guide-choice-art guide-choice-home"><i/><i/><i/></span><b>I’m a buyer</b><small>Find a plan for your next project</small><span className="guide-mock-button">Explore as a buyer <b>↗</b></span></div>
@@ -150,7 +150,7 @@ function ScreenContent({ screen }: { screen: Screen }) {
   </div>;
 
   if (screen === 'buyer-ready') return <div className="guide-screen-dashboard">
-    <aside className="guide-dash-sidebar"><b>DRAWBAY</b><small>BUYER AREA</small><span className="active">Overview</span><span>Purchases</span><span>Downloads</span><span>Referrals</span><span>Profile</span></aside>
+    <aside className="guide-dash-sidebar"><b>GUARANTEED IMPRESSIONS</b><small>BUYER AREA</small><span className="active">Overview</span><span>Purchases</span><span>Downloads</span><span>Referrals</span><span>Profile</span></aside>
     <section className="guide-dash-main"><div className="guide-dash-bar">buyer / dashboard</div>
       <div className="guide-dash-notice"><span>Account created. Your referral code is <strong>DESIGN24</strong>.</span><u>View referral details</u></div>
       <h3>Buyer overview</h3><div className="guide-dash-stats"><span><small>Purchases</small><b>0</b></span><span><small>Wishlist</small><b>0</b></span><span><small>Cart</small><b>0</b></span></div>
@@ -159,13 +159,13 @@ function ScreenContent({ screen }: { screen: Screen }) {
   </div>;
 
   if (screen === 'buyer-market') return <div className="guide-market-screen">
-    <div className="guide-mock-eyebrow">THE DRAWBAY MARKETPLACE</div><h3>Find a plan with possibility.</h3><p>Architecture and design from independent studios.</p>
+    <div className="guide-mock-eyebrow">THE GUARANTEED IMPRESSIONS MARKETPLACE</div><h3>Find a plan with possibility.</h3><p>Architecture and design from independent studios.</p>
     <div className="guide-market-filters"><span>All projects</span><span>Residential</span><span>Interiors</span><span>Commercial</span></div>
     <div className="guide-market-cards"><div><i className="guide-house-art"/><b>Courtyard House</b><small>Residential / 3 bedrooms</small><strong>$48</strong></div><div><i className="guide-interior-art"/><b>Quiet Corner Studio</b><small>Interiors / Small spaces</small><strong>$32</strong></div></div>
   </div>;
 
   if (screen === 'buyer-wishlist') return <div className="guide-wishlist-screen">
-    <div className="guide-dash-top"><b>DRAWBAY</b><span>Marketplace / Wishlist</span><i>A</i></div>
+    <div className="guide-dash-top"><b>GUARANTEED IMPRESSIONS</b><span>Marketplace / Wishlist</span><i>A</i></div>
     <div className="guide-mock-eyebrow">YOUR SAVED IDEAS</div><h3>Wishlist</h3><p>Projects you want to come back to.</p>
     <div className="guide-wishlist-cards"><div><i className="guide-house-art"/><span><b>Courtyard House</b><small>Residential / 3 bedrooms</small></span><strong>♥</strong></div><div><i className="guide-interior-art"/><span><b>Quiet Corner Studio</b><small>Interiors / Small spaces</small></span><strong>♥</strong></div></div>
     <span className="guide-mock-button guide-mock-button-dark guide-wishlist-action">Compare saved projects <b>-&gt;</b></span>
@@ -180,7 +180,7 @@ function ScreenContent({ screen }: { screen: Screen }) {
   </div>;
 
   if (screen === 'buyer-checkout') return <div className="guide-checkout-screen">
-    <div className="guide-dash-top"><b>DRAWBAY</b><span>Cart / Checkout</span><i>A</i></div>
+    <div className="guide-dash-top"><b>GUARANTEED IMPRESSIONS</b><span>Cart / Checkout</span><i>A</i></div>
     <div className="guide-mock-eyebrow">ORDER SUMMARY</div><h3>Your project, ready to order.</h3>
     <div className="guide-checkout-item"><i className="guide-checkout-thumbnail"/><span><b>Courtyard House</b><small>Project files / digital download</small></span><strong>$48</strong></div>
     <div className="guide-checkout-total"><span>Order total</span><b>$48</b></div>
@@ -188,7 +188,7 @@ function ScreenContent({ screen }: { screen: Screen }) {
     <p>Review your order details before you continue.</p>
   </div>;
   if (screen === 'buyer-downloads') return <div className="guide-download-screen">
-    <div className="guide-dash-top"><b>DRAWBAY</b><span>Overview / Shop / Downloads</span><i>A</i></div>
+    <div className="guide-dash-top"><b>GUARANTEED IMPRESSIONS</b><span>Overview / Shop / Downloads</span><i>A</i></div>
     <div className="guide-mock-eyebrow">YOUR LIBRARY</div><h3>Purchased files</h3><p>Files from your confirmed orders.</p>
     <div className="guide-download-row"><i>PDF</i><span><b>Courtyard House</b><small>Plan set / PDF</small></span><strong>Download</strong></div>
     <div className="guide-download-row"><i>ZIP</i><span><b>Quiet Corner Studio</b><small>Project files / ZIP</small></span><strong>Get links</strong></div>
@@ -234,7 +234,7 @@ function ScreenContent({ screen }: { screen: Screen }) {
   </div>;
 
   if (screen === 'seller-dashboard') return <div className="guide-screen-dashboard">
-    <aside className="guide-dash-sidebar"><b>DRAWBAY</b><small>SELLER AREA</small><span className="active">Overview</span><span>My projects</span><span>Upload project</span><span>Sales</span><span>Referrals</span></aside>
+    <aside className="guide-dash-sidebar"><b>GUARANTEED IMPRESSIONS</b><small>SELLER AREA</small><span className="active">Overview</span><span>My projects</span><span>Upload project</span><span>Sales</span><span>Referrals</span></aside>
     <section className="guide-dash-main"><div className="guide-dash-bar">seller / dashboard</div>
       <div className="guide-dash-notice"><span>Account created. Your referral code is <strong>STUDIO24</strong>.</span><u>View referral details</u></div>
       <div className="guide-dash-review"><b>Your application is under review</b><span>Project uploads and publishing open after approval.</span></div>
@@ -242,7 +242,7 @@ function ScreenContent({ screen }: { screen: Screen }) {
     </section>
   </div>;
   if (screen === 'seller-upload') return <div className="guide-upload-screen">
-    <div className="guide-dash-top"><b>DRAWBAY</b><span>Seller / New project</span><i>S</i></div>
+    <div className="guide-dash-top"><b>GUARANTEED IMPRESSIONS</b><span>Seller / New project</span><i>S</i></div>
     <div className="guide-mock-eyebrow">NEW PROJECT</div><h3>Tell buyers about your design.</h3>
     <MockField label="Project title" value="A clear, memorable name" compact/>
     <div className="guide-upload-row"><span><b>Project files</b><small>Add the files included with the project.</small></span><strong>+ Add files</strong></div>
@@ -251,7 +251,7 @@ function ScreenContent({ screen }: { screen: Screen }) {
   </div>;
 
   if (screen === 'seller-sales') return <div className="guide-sales-screen">
-    <div className="guide-dash-top"><b>DRAWBAY</b><span>Seller / Sales and orders</span><i>S</i></div>
+    <div className="guide-dash-top"><b>GUARANTEED IMPRESSIONS</b><span>Seller / Sales and orders</span><i>S</i></div>
     <div className="guide-mock-eyebrow">YOUR STUDIO, IN MOTION</div><h3>Sales and orders</h3>
     <div className="guide-sales-summary"><span><small>Orders</small><b>12</b></span><span><small>Estimated net</small><b>$684</b></span><span><small>In progress</small><b>2</b></span></div>
     <div className="guide-sales-table"><div><b>PROJECT</b><b>STATUS</b><b>NET</b></div><div><span>Courtyard House</span><i>Completed</i><strong>$42</strong></div><div><span>Quiet Corner Studio</span><i>Processing</i><strong>$27</strong></div></div>
@@ -262,10 +262,10 @@ function GuideScreenshot({ screen, route, annotation, target }: Pick<Slide, 'scr
   const [targetX, targetY] = target;
   const path = `M 86 13 C 86 34, ${Math.min(targetX + 20, 90)} ${targetY - 18}, ${targetX} ${targetY}`;
   return <figure className="account-guide-figure">
-    <div className="account-guide-shot-label"><span>DRAWBAY / LIGHT MODE PREVIEW</span><span>{route}</span></div>
+    <div className="account-guide-shot-label"><span>GUARANTEED IMPRESSIONS / LIGHT MODE PREVIEW</span><span>{route}</span></div>
     <div className="account-guide-stage" role="img" aria-label={`Light mode screen preview. ${annotation}`}>
       <div className={`guide-browser guide-screen-${screen}`}>
-        <div className="guide-browser-bar"><span className="guide-browser-dots"><i/><i/><i/></span><span className="guide-browser-url">drawbay.com{route.startsWith('/') ? route : '/seller/sign-up'}</span><span className="guide-browser-menu">•••</span></div>
+        <div className="guide-browser-bar"><span className="guide-browser-dots"><i/><i/><i/></span><span className="guide-browser-url">Guaranteed Impressions · {route.startsWith('/') ? route : '/seller/sign-up'}</span><span className="guide-browser-menu">•••</span></div>
         <div className="guide-browser-body"><ScreenContent screen={screen}/></div>
       </div>
       <svg className="guide-arrow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -317,18 +317,18 @@ export default function AccountGuide() {
 
   return <>
     <button ref={triggerRef} className="home-guide-launch" type="button" onClick={() => { restart(); setOpen(true); }} aria-haspopup="dialog">
-      <span className="home-guide-orbit" aria-hidden="true">✳</span><span><small>NEW TO DRAWBAY?</small> Take the account tour</span><b aria-hidden="true">↗</b>
+      <span className="home-guide-orbit" aria-hidden="true">✳</span><span><small>NEW TO GUARANTEED IMPRESSIONS?</small> Take the account tour</span><b aria-hidden="true">↗</b>
     </button>
     {open && <div className="account-guide-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
       <div ref={dialogRef} className="account-guide-dialog" role="dialog" aria-modal="true" aria-labelledby="account-guide-title" tabIndex={-1} onKeyDown={onDialogKeyDown}>
         <header className="account-guide-topbar">
-          <div className="account-guide-brand"><span className="account-guide-brand-mark" aria-hidden="true">D</span><span><b>DRAWBAY FIELD GUIDE</b><small>Find plans, buy files, share your designs</small></span></div>
+          <div className="account-guide-brand"><span className="account-guide-brand-mark" aria-hidden="true">D</span><span><b>GUARANTEED IMPRESSIONS FIELD GUIDE</b><small>Find plans, buy files, share your designs</small></span></div>
           {role && <div className="account-guide-top-actions"><span className="account-guide-role-tag">{role === 'buyer' ? 'BUYER' : 'DESIGN STUDIO'}</span><button className="account-guide-change" type="button" onClick={restart}>Change path</button></div>}
           <button className="account-guide-close" type="button" onClick={close} aria-label="Close account guide">×</button>
         </header>
 
         {!role ? <main className="account-guide-intro" key="choose-path">
-          <div className="account-guide-intro-copy"><span className="account-guide-kicker">A QUICK START / TWO WAYS IN</span><h2 id="account-guide-title">A marketplace for ideas you can build on.</h2><p>DrawBay brings together people looking for architectural plans and independent designers who create them. Browse, save, and buy design files, or apply to share your own work.</p><div className="account-guide-marquee" aria-hidden="true"><div className="account-guide-marquee-track" aria-hidden="true"><span>Browse plans</span><i>✳</i><span>Save ideas</span><i>✳</i><span>Meet studios</span><i>✳</i><span>Share your work</span><i>✳</i><span>Browse plans</span><i>✳</i><span>Save ideas</span><i>✳</i><span>Meet studios</span><i>✳</i><span>Share your work</span><i>✳</i></div></div><div className="account-guide-intro-footer"><span>CHOOSE A PATH</span><i/><span>7 BUYER STEPS / 8 SELLER STEPS</span></div></div>
+          <div className="account-guide-intro-copy"><span className="account-guide-kicker">A QUICK START / TWO WAYS IN</span><h2 id="account-guide-title">A marketplace for ideas you can build on.</h2><p>Guaranteed Impressions brings together people looking for architectural plans and independent designers who create them. Browse, save, and buy design files, or apply to share your own work.</p><div className="account-guide-marquee" aria-hidden="true"><div className="account-guide-marquee-track" aria-hidden="true"><span>Browse plans</span><i>✳</i><span>Save ideas</span><i>✳</i><span>Meet studios</span><i>✳</i><span>Share your work</span><i>✳</i><span>Browse plans</span><i>✳</i><span>Save ideas</span><i>✳</i><span>Meet studios</span><i>✳</i><span>Share your work</span><i>✳</i></div></div><div className="account-guide-intro-footer"><span>CHOOSE A PATH</span><i/><span>7 BUYER STEPS / 8 SELLER STEPS</span></div></div>
           <div className="account-guide-intro-visual"><GuideScreenshot screen="choose" route="/get-started" annotation="Choose a buyer or seller account." target={[67, 73]}/></div>
           <div className="account-guide-paths" aria-label="Choose your account type">
             <button className="account-guide-path buyer-path" type="button" onClick={() => { setRole('buyer'); setIndex(0); }}><span className="account-guide-path-no">01 / FIND A DESIGN</span><span className="account-guide-path-title">I’m looking for a plan <b aria-hidden="true">↗</b></span><span>Browse, save favorites, check the details, and get your files.</span></button>
@@ -341,7 +341,7 @@ export default function AccountGuide() {
               <div className="account-guide-copy-top"><span className="account-guide-kicker">{slide.kicker}</span><span className="account-guide-step-count">{String(index + 1).padStart(2, '0')} <i/> {String(slides.length).padStart(2, '0')}</span></div>
               <h2 id="account-guide-title">{slide.title}</h2><p className="account-guide-description">{slide.copy}</p>
               <div className="account-guide-tip"><span aria-hidden="true">✳</span><p>{slide.note}</p></div>
-              <div className="account-guide-copy-bottom"><span>DRAWBAY / {role === 'buyer' ? 'YOUR NEXT IDEA' : 'INDEPENDENT DESIGN'}</span><span>{String(index + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span></div>
+              <div className="account-guide-copy-bottom"><span>GUARANTEED IMPRESSIONS / {role === 'buyer' ? 'YOUR NEXT IDEA' : 'INDEPENDENT DESIGN'}</span><span>{String(index + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span></div>
             </article>
           </main>
           <footer className="account-guide-controls">

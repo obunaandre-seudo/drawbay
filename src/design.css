@@ -280,7 +280,7 @@ h1,h2,h3{color:var(--ink);letter-spacing:-.035em}h1{font-size:clamp(2rem,4.5vw,3
 .home-closing-copy h2 em{color:#d5dcb9;font-family:Fraunces,Georgia,serif;font-weight:400}
 .home-closing-copy a{display:inline-flex;align-items:center;gap:30px;min-height:52px;padding:0 19px;border:1px solid rgba(255,255,255,.7);border-radius:999px;color:#fff;transition:background .2s,color .2s,transform .2s}
 .home-closing-copy a:hover{transform:translateY(-2px);background:#fff;color:#22251e}
-.home-closing-index{position:absolute;right:clamp(24px,5vw,72px);bottom:28px;color:rgba(255,255,255,.74);font-size:.58rem;letter-spacing:.16em}
+.home-closing-index{position:absolute;right:clamp(24px,5vw,72px);bottom:28px;max-width:calc(100% - 48px);color:rgba(255,255,255,.74);font-size:clamp(.46rem,1.5vw,.58rem);letter-spacing:.1em;line-height:1.4;text-align:right}
 .home-reveal-pending{opacity:0;transform:translate3d(0,25px,0);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.75,.2,1)}
 .home-reveal-pending.home-reveal-visible{opacity:1;transform:translate3d(0,0,0)}
 .home-building-card.home-reveal-pending{transition:opacity .75s ease,transform .75s cubic-bezier(.2,.75,.2,1)}
