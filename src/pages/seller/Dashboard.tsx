@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Empty, money } from '../../ui';
 import * as api from '../../services/api';
-import { pname } from '../../components/common';
+import { pname, VerifiedCheckmark } from '../../components/common';
 
 function Arrow(){return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>}
 
@@ -11,6 +11,9 @@ export default function SellerDashboard(){
   const [earnings,setEarnings]=useState<any>(null);
   const [error,setError]=useState('');
   const sellerId=db.currentUser?.id;
+  const sellerProfile=db.sellers.find(seller=>seller.id===sellerId);
+  const applicationStatus=sellerProfile?.applicationStatus||'pending';
+  const isApproved=applicationStatus==='approved';
   const mine=db.projects.filter(project=>project.sellerId===sellerId);
   const orders=db.orders.filter(order=>order.sellerId===sellerId);
   const paidOrders=orders.filter(order=>order.status==='paid');
@@ -22,11 +25,12 @@ export default function SellerDashboard(){
   const firstName=db.currentUser?.name?.trim().split(/\s+/)[0]||'there';
 
   useEffect(()=>{
+    if(!isApproved||!sellerId){setEarnings(null);setError('');return}
     let active=true;
     setError('');
     api.getSellerEarnings().then(value=>{if(active)setEarnings(value)}).catch((reason:any)=>{if(active)setError(reason?.message||'Earnings could not be loaded.')});
     return ()=>{active=false};
-  },[sellerId,orders.length]);
+  },[sellerId,orders.length,isApproved]);
 
   const week=Array.from({length:7},(_,index)=>{
     const date=new Date();
@@ -38,9 +42,19 @@ export default function SellerDashboard(){
   const maxDay=Math.max(1,...week.map(day=>day.total));
   const publishedPercent=mine.length?Math.round(published.length/mine.length*100):0;
 
+  if(!isApproved){
+    const rejected=applicationStatus==='rejected';
+    return <section className="dashboard-panel seller-application-status" role="status">
+      <span className="dashboard-eyebrow">APPLICATION STATUS</span>
+      <h1>{rejected?'Your application needs attention':'Your application is under review'}</h1>
+      <p>{rejected?'Your application was not approved. Contact our team for next steps.':'Our team is reviewing your professional application. Selling tools will be available after an administrator approves it.'}</p>
+      <Link className="btn ghost" to="/contact">Contact Guaranteed Impressions</Link>
+    </section>;
+  }
+
   return <div className="dashboard-overview seller-overview">
     <section className="dashboard-welcome seller-welcome">
-      <div className="dashboard-welcome-copy"><span className="dashboard-eyebrow"><i/> YOUR STUDIO, AT A GLANCE</span><h1>Welcome back, {firstName}.</h1><p>See what is selling, keep your project library in shape, and share your next great idea with the marketplace.</p><div className="dashboard-hero-actions"><Link className="dashboard-hero-button" to="/seller/projects/new">Upload a project <Arrow/></Link><Link className="dashboard-hero-secondary" to="/seller/projects">Manage projects</Link></div></div>
+      <div className="dashboard-welcome-copy"><span className="dashboard-eyebrow"><i/> YOUR STUDIO, AT A GLANCE</span><h1>Welcome back, {firstName}{isApproved&&<VerifiedCheckmark/>}.</h1><p>See what is selling, keep your project library in shape, and share your next great idea with the marketplace.</p><div className="dashboard-hero-actions"><Link className="dashboard-hero-button" to="/seller/projects/new">Upload a project <Arrow/></Link><Link className="dashboard-hero-secondary" to="/seller/projects">Manage projects</Link></div></div>
       <div className="seller-welcome-art" aria-hidden="true"><span className="seller-art-kicker">STUDIO NOTES&nbsp; / &nbsp;01</span><div className="seller-plan-sheet"><i/><i/><i/><b/><span>PLAN<br/>YOUR NEXT</span></div><b className="seller-art-caption">GOOD WORK<br/>FINDS ITS PEOPLE.</b></div>
       <div className="dashboard-hero-foot"><span>{published.length} LIVE {published.length===1?'PROJECT':'PROJECTS'}</span><i/><span>{orders.length} TOTAL {orders.length===1?'ORDER':'ORDERS'}</span><i/><span>PAYSTACK CHECKOUT</span></div>
     </section>

@@ -8,6 +8,7 @@ export default function adminRoutes(app, overrides = {}) {
   const getBucket = overrides.getBucket || getStorageBucket;
   const getStorage = overrides.getStorage || getObjectStorage;
   const signStorageUrl = overrides.signStorageUrl || getSignedUrl;
+  const statsQuery = overrides.statsQuery || query;
   const sellerApplicationsQuery = overrides.sellerApplicationsQuery || query;
   const sellerPortfolioQuery = overrides.sellerPortfolioQuery || query;
   const adminGuard = overrides.adminGuard || need('admin');
@@ -17,21 +18,22 @@ export default function adminRoutes(app, overrides = {}) {
       return await signStorageUrl(getStorage(), new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 900 });
     } catch (error) { throw portfolioStorageUnavailable(error, bucket); }
   };
-  app.get('/api/admin/stats', need('admin'), wrap(async (_req,res) => {
-    const { rows } = await query(`SELECT
+  app.get('/api/admin/stats', adminGuard, wrap(async (_req,res) => {
+    const { rows } = await statsQuery(`SELECT
       (SELECT count(*) FROM users)::int users,
       (SELECT count(*) FROM users WHERE role='buyer')::int buyers,
       (SELECT count(*) FROM users WHERE role='seller')::int sellers,
       (SELECT count(*) FROM projects WHERE status='published')::int published,
       (SELECT count(*) FROM projects WHERE status='in_review')::int "pendingReviews",
       (SELECT count(*) FROM projects WHERE status='in_review')::int pending,
+      (SELECT count(*) FROM seller_profiles WHERE application_status='pending')::int "pendingSellerApplications",
       (SELECT COALESCE(sum(amount),0) FROM orders WHERE status='paid') sales,
-      (SELECT COALESCE(sum(amount),0) FROM payments WHERE purpose='upload_fee' AND status='success') "uploadFeeRevenue",
-      (SELECT COALESCE(sum(amount),0) FROM payments WHERE purpose='upload_fee' AND status='success') "uploadRevenue",
+      (SELECT COALESCE(sum(amount_minor),0) / 100.0 FROM payments WHERE purpose='upload_fee' AND status='success') "uploadFeeRevenue",
+      (SELECT COALESCE(sum(amount_minor),0) / 100.0 FROM payments WHERE purpose='upload_fee' AND status='success') "uploadRevenue",
       (SELECT COALESCE(sum(amount),0) FROM payouts WHERE status IN ('pending','processing')) "pendingPayouts",
       (SELECT COALESCE(sum(commission),0) FROM orders WHERE status='paid') commissions`);
     const stats = rows[0];
-    for (const key of ['sales','uploadFeeRevenue','uploadRevenue','commissions','pendingPayouts']) stats[key] = Number(stats[key]);
+    for (const key of ['sales','uploadFeeRevenue','uploadRevenue','pendingPayouts','commissions','pendingSellerApplications']) stats[key] = Number(stats[key]);
     res.json(stats);
   }));
 

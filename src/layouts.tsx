@@ -22,27 +22,32 @@ const NAV:Record<Role,[string,string][]> = {
  admin:[['dashboard','Dashboard'],['reviews','Review queue'],['projects','Projects'],['sellers','Sellers'],['buyers','Buyers'],['orders','Orders'],['upload-fees','Upload fees'],['transactions','Transactions'],['commissions','Commissions'],['payouts','Payouts'],['refunds','Refunds'],['categories','Categories'],['content','Content'],['support','Support'],['settings','Settings'],['audit-log','Audit log'],['profile','Profile']] };
 const NAV_ICON:Record<string,string>={dashboard:'M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6',purchases:'M5 4h14v17H5zM8 8h8M8 12h8M8 16h5',downloads:'M12 3v12m-5-5 5 5 5-5M4 20h16',referrals:'M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 3.5a3.5 3.5 0 0 1 0 6.8M17 14.5a4 4 0 0 1 4 4V20',profile:'M20 21a8 8 0 0 0-16 0M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9',notifications:'M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',support:'M4 5h16v12H9l-5 4zM8 9h8M8 13h5',projects:'M4 5h16v15H4zM8 9h8M8 13h5M8 17h4',sales:'M4 19V5m0 14h17M7 15l4-4 3 2 6-7',orders:'M4 5h16v15H4zM8 9h8M8 13h8M8 17h5',earnings:'M12 2v20M17 6.5c0-1.4-1.9-2.5-4.5-2.5S8 5.1 8 6.5 9.9 9 12.5 9s4.5 1.1 4.5 2.5-1.9 2.5-4.5 2.5S8 12.9 8 11.5',payouts:'M3 7h18M6 3h12v18H6zM9 12h6',analytics:'M4 19V5m0 14h17M7 15l4-4 3 2 6-7',settings:'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.6-1.5L13.5 2h-4L9 5a8 8 0 0 0-2.6 1.5L4 5.5 2 9l2 1.5a7 7 0 0 0 0 3L2 15l2 3.5 2.4-1A8 8 0 0 0 9 19l.5 3h4l.5-3a8 8 0 0 0 2.6-1.5l2.4 1 2-3.5z'};
 function NavIcon({name}:{name:string}){const key=name.split('/')[0];return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON[key]||NAV_ICON.projects}/></svg>}
+const SELLER_PRE_APPROVAL_ROUTES=new Set(['dashboard','profile','settings','notifications','referrals']);
 export function DashLayout({role}:{role:Role}) {
   const db=useDb(); const [o,setO]=useState(false); const loc=useLocation();
   if(!stateReady) return <main className="center" aria-busy="true">Loading your account…</main>;
   if(!db.session) return <Navigate to={role==='admin'?'/buyer/sign-in?returnTo=%2Fadmin%2Fdashboard':`/${role}/sign-in`} replace/>;
   if(db.session!==role) return <Navigate to="/access-denied" replace/>;
   const crumbs=loc.pathname.split('/').filter(Boolean);
-  const currentPage=NAV[role].find(([path])=>path===crumbs.slice(1).join('/'))?.[1]||NAV[role].find(([path])=>path===crumbs[1])?.[1]||'Workspace';
+  const sellerApplication=role==='seller'?(db.sellers.find(s=>s.id===db.currentUser?.id)?.applicationStatus||'pending'):'approved';
+  const pendingSeller=role==='seller'&&sellerApplication!=='approved';
+  const route=crumbs.slice(1).join('/');
+  if(pendingSeller&&!SELLER_PRE_APPROVAL_ROUTES.has(route))return <Navigate to="/seller/dashboard" replace/>;
+  const visibleNav=pendingSeller?NAV[role].filter(([path])=>SELLER_PRE_APPROVAL_ROUTES.has(path)):NAV[role];
+  const currentPage=visibleNav.find(([path])=>path===route)?.[1]||visibleNav.find(([path])=>path===crumbs[1])?.[1]||'Workspace';
   const displayName=db.currentUser?.name||`${role[0].toUpperCase()}${role.slice(1)}`;
   const signupNotice=loc.state as {accountCreated?:boolean;referralCode?:string}|null;
-  const sellerApplication=role==='seller'?db.sellers.find(s=>s.id===db.currentUser?.id)?.applicationStatus:'approved';
   return <div className={`dash dash-${role}`}>
     <aside className={o?'open':''}>
       <div className="dash-brand"><Link to="/" aria-label="Guaranteed Impressions home"><Logo/></Link><span>DESIGN MARKETPLACE</span></div>
       <button className="dash-mobile-close" type="button" onClick={()=>setO(false)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>Close menu</span></button>
-      <div className="dash-account-card"><span className="dash-avatar">{displayName.slice(0,1).toUpperCase()}</span><span><strong>{displayName}</strong><small>{role==='seller'?'Professional workspace':role==='buyer'?'Buyer workspace':'Platform admin'}</small></span><i aria-hidden="true">•••</i></div>
+      <div className="dash-account-card"><span className="dash-avatar">{displayName.slice(0,1).toUpperCase()}</span><span><strong>{displayName}</strong><small>{role==='seller'?(pendingSeller?'Seller applicant':'Professional workspace'):role==='buyer'?'Buyer workspace':'Platform admin'}</small></span><i aria-hidden="true">•••</i></div>
       <small className="cap">WORKSPACE</small>
-      <nav className="dash-nav" aria-label={`${role} navigation`}>{NAV[role].map(([p,l])=><NavLink key={p} end to={`/${role}/${p}`} onClick={()=>setO(false)}><NavIcon name={p}/><span>{l}</span></NavLink>)}</nav>
+      <nav className="dash-nav" aria-label={`${role} navigation`}>{visibleNav.map(([p,l])=><NavLink key={p} end to={`/${role}/${p}`} onClick={()=>setO(false)}><NavIcon name={p}/><span>{l}</span></NavLink>)}</nav>
       <div className="dash-sidebar-bottom"><Link className="dash-market-link" to="/marketplace"><span aria-hidden="true">↗</span> Back to marketplace</Link><button className="link dash-signout" onClick={()=>{void setSession(null)}}><span aria-hidden="true">↪</span> Sign out</button></div>
     </aside>
     <section className="dash-section"><header className="bar"><button className="btn ghost menu dash-menu" onClick={()=>setO(!o)} aria-expanded={o} aria-label={o?'Close navigation':'Open navigation'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button><div className="dash-breadcrumb"><span>{role==='seller'?'Studio workspace':role==='buyer'?'Your workspace':'Administration'}</span><strong>{currentPage}</strong></div><div className="dash-top-actions"><ThemeToggle/><Link className="dash-notification-link" to={`/${role}/notifications`} aria-label={`Notifications, ${db.notifications.length} total`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Notifications</span>{db.notifications.length>0&&<b>{db.notifications.length}</b>}</Link><span className="dash-top-avatar" aria-label={displayName}>{displayName.slice(0,1).toUpperCase()}</span></div></header><main className="pad">
     {signupNotice?.accountCreated&&<p className="ok" role="status">Account created. Your referral code is <strong>{signupNotice.referralCode}</strong>. <Link to={`/${role}/referrals`}>View referral details</Link></p>}
-    {role==='seller'&&sellerApplication!=='approved'&&<div className="seller-approval-banner" role="status"><b>{sellerApplication==='rejected'?'Application needs attention':'Your application is under review'}</b><span>{sellerApplication==='rejected'?'Please contact support for next steps.':'Project uploads and publishing will be available once an administrator approves your profile.'}</span></div>}
+    {role==='seller'&&pendingSeller&&route!=='dashboard'&&<div className="seller-approval-banner" role="status"><b>{sellerApplication==='rejected'?'Application needs attention':'Your application is under review'}</b><span>{sellerApplication==='rejected'?<>Your application was not approved. <Link to="/contact">Contact our team</Link> for next steps.</>:'Selling tools will be available after an administrator approves your application.'}</span></div>}
     <Outlet/></main></section><Toaster/></div>;
 }

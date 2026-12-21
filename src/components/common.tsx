@@ -6,6 +6,10 @@ import * as api from '../services/api';
 export const Stat = ({l,v}:{l:string;v:any}) => <div className="stat"><small>{l}</small><strong>{v}</strong></div>;
 export const pname = (db:any,id:string)=>db.projects.find((p:any)=>p.id===id)?.title||id;
 
+export function VerifiedCheckmark(){
+  return <span className="verified-checkmark" role="img" aria-label="Verified professional" title="Verified professional"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.25 8.25 3 3L12.75 4.75"/></svg></span>;
+}
+
 export function Notifs(){const db=api.useDb();return <div><h1>Notifications</h1>{db.notifications.length?<ul className="list">{db.notifications.map((n,i)=><li key={i}>{n}</li>)}</ul>:<Empty text="No notifications yet."/>}</div>}
 
 export function Support(){

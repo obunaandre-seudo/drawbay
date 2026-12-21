@@ -63,7 +63,7 @@ export default function AdminSellers() {
     </section>
     <section className="admin-seller-list"><h2>Seller accounts</h2><Table rows={db.sellers} cols={[
       ['id','ID',link('sellers')],['studio','Studio'],['location','Location'],
-      ['applicationStatus','Application',r=>r.applicationStatus||'Approved'],['verified','Verified',r=>r.verified?'Yes':'No']
+      ['applicationStatus','Application',r=>r.applicationStatus||'Pending'],['verified','Verified',r=>r.verified?'Yes':'No']
     ]}/></section>
   </div>;
 }

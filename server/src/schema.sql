@@ -33,8 +33,9 @@ ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS payout_bank text;
 ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS payout_bank_code text;
 ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS payout_account_name text;
 ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS payout_last4 text;
-ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS application_status text NOT NULL DEFAULT 'approved'
+ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS application_status text NOT NULL DEFAULT 'pending'
   CHECK (application_status IN ('pending','approved','rejected'));
+ALTER TABLE seller_profiles ALTER COLUMN application_status SET DEFAULT 'pending';
 ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS phone text NOT NULL DEFAULT '';
 ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS country text NOT NULL DEFAULT '';
 ALTER TABLE seller_profiles ADD COLUMN IF NOT EXISTS city text NOT NULL DEFAULT '';

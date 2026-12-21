@@ -115,7 +115,7 @@ export default function paymentRoutes(app) {
     res.status(201).json(payment);
   }));
 
-  app.get('/api/payments/verify/:reference', need('buyer','seller'), wrap(async (req, res) => {
+  app.get('/api/payments/verify/:reference', need('buyer','seller'), (req, res, next) => req.user.role === 'seller' ? approvedSeller(req, res, next) : next(), wrap(async (req, res) => {
     const { rows } = await query('SELECT id,user_id FROM payments WHERE reference=$1', [req.params.reference]);
     const payment = rows[0];
     if (!payment || payment.user_id !== req.user.id) return res.status(404).json({ error: 'Payment not found' });

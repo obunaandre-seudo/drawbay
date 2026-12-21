@@ -31,7 +31,7 @@ export default function stateRoutes(app) {
       query('SELECT name AS category FROM categories ORDER BY name')
     ]);
     const settingsRow = settings.rows[0] || { commission_rate: 0.15, processing_rate: 0.015, upload_fee: 10000 };
-    const sellerData = sellers.rows.map(s => ({ id: s.id, slug: s.slug || s.id, name: s.name, studio: s.studio || s.name, bio: s.bio || '', location: s.location || '', email: s.email, verified: !!s.studio_verified, professionalTitle: s.professional_title || '', specializations: Array.isArray(s.specializations) ? s.specializations : [], applicationStatus: s.application_status || 'approved' }));
+    const sellerData = sellers.rows.map(s => ({ id: s.id, slug: s.slug || s.id, name: s.name, studio: s.studio || s.name, bio: s.bio || '', location: s.location || '', email: s.email, verified: !!s.studio_verified, professionalTitle: s.professional_title || '', specializations: Array.isArray(s.specializations) ? s.specializations : [], applicationStatus: s.application_status || 'pending' }));
     res.json({
       projects: projects.rows.map(projectOut), sellers: sellerData,
       buyers: buyers.rows.map(b => ({ id: b.id, name: b.name, email: b.email, joined: b.joined })),

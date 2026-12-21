@@ -55,7 +55,11 @@ export async function refreshDb() {
   if (loading) return;
   loading = true;
   try { await updateState(); }
-  catch (error) { console.error('Could not load marketplace state',error); }
+  catch (error) {
+    console.error('Could not load marketplace state',error);
+    try { await updateState(empty); }
+    catch { /* keep the application usable while the API recovers */ }
+  }
   finally { loading = false; }
 }
 
@@ -169,7 +173,12 @@ export const rejectProject = async (id: string,reason: string,changes = false) =
 export const getOrders = () => request('/orders');
 export const getUploadFees = () => request('/admin/upload-fees');
 export const getSellerEarnings = () => request('/seller/earnings');
-export const getAdminDashboardStats = () => request('/admin/stats');
+export interface AdminDashboardStats {
+  users:number; buyers:number; sellers:number; published:number; pendingReviews:number; pending:number;
+  pendingSellerApplications:number; sales:number; uploadFeeRevenue:number; uploadRevenue:number;
+  pendingPayouts:number; commissions:number;
+}
+export const getAdminDashboardStats = () => request<AdminDashboardStats>('/admin/stats');
 export const getBanks = () => request<Array<{name:string;code:string}>>('/seller/banks');
 export const getPayoutAccount = () => request<{bank?:string;accountName?:string;last4?:string}>('/seller/payout-account');
 export const savePayoutAccount = (accountNumber:string,bankCode:string) => refreshAfter(request('/seller/payout-account',{method:'PUT',body:JSON.stringify({accountNumber,bankCode})}));

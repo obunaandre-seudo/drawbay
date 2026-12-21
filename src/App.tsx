@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { PublicLayout, DashLayout } from './layouts';
 const PublicWelcome = lazy(() => import('./pages/public/Welcome'));
@@ -89,8 +89,24 @@ const AdminProfile = lazy(() => import('./pages/admin/Profile'));
 const AdminNotifications = lazy(() => import('./pages/admin/Notifications'));
 
 // One file per page lives in src/pages/<area>/. Routes are declared here.
-function PageLoader() { return <main className="page-loader" aria-busy="true" aria-label="Loading"><div className="loading-dots" aria-hidden="true"><span/><span/><span/></div></main>; }
-export default function App() { return <BrowserRouter><Suspense fallback={<PageLoader/>}><Routes>
+function PageLoader() {
+  return <main className="page-loader" aria-busy="true" aria-label="Loading Guaranteed Impressions">
+    <div className="brand-loader">
+      <span className="brand-loader-mark" aria-hidden="true">GI</span>
+      <strong>Guaranteed Impressions</strong>
+      <span className="brand-loader-line"><i /></span>
+    </div>
+  </main>;
+}
+export default function App() {
+  const [splashVisible, setSplashVisible] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSplashVisible(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return <>
+    {splashVisible && <PageLoader />}
+    <BrowserRouter><Suspense fallback={<PageLoader/>}><Routes>
   <Route path="/seller/sign-up" element={<AuthSellerSignUp/>}/>
   <Route path="/seller/sign-up/:step" element={<AuthSellerSignUp/>}/>
   <Route element={<PublicLayout/>}>
@@ -187,4 +203,4 @@ export default function App() { return <BrowserRouter><Suspense fallback={<PageL
     <Route path="profile" element={<AdminProfile/>}/>
     <Route path="notifications" element={<AdminNotifications/>}/>
   </Route>
-</Routes></Suspense></BrowserRouter>; }
+</Routes></Suspense></BrowserRouter></>; }

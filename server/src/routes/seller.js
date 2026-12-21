@@ -23,7 +23,7 @@ const validateProject = b => {
 };
 
 export default function sellerRoutes(app) {
-  app.get('/api/seller/projects', need('seller'), wrap(async (req,res) => {
+  app.get('/api/seller/projects', need('seller'), approvedSeller, wrap(async (req,res) => {
     const { rows } = await query('SELECT * FROM projects WHERE seller_id=$1 ORDER BY created_at DESC', [req.user.id]);
     res.json(rows.map(projectOut));
   }));
@@ -77,7 +77,7 @@ export default function sellerRoutes(app) {
     result.error ? res.status(result.status).json({error:result.error}) : res.json(result.project);
   }));
 
-  app.get('/api/seller/earnings', need('seller'), wrap(async (req,res) => {
+  app.get('/api/seller/earnings', need('seller'), approvedSeller, wrap(async (req,res) => {
     const { rows } = await query(`SELECT COALESCE(sum(amount),0) gross,COALESCE(sum(commission),0) commission FROM orders WHERE seller_id=$1 AND status='paid'`, [req.user.id]);
     const payouts = await query("SELECT status,COALESCE(sum(amount),0) amount FROM payouts WHERE seller_id=$1 GROUP BY status", [req.user.id]);
     const settings = (await query('SELECT processing_rate FROM settings WHERE id=true')).rows[0];
@@ -86,25 +86,25 @@ export default function sellerRoutes(app) {
     res.json({ gross,commission,fees,net:gross-commission-fees,pendingPayouts:payoutMap.pending||0,completedPayouts:payoutMap.completed||0 });
   }));
 
-  app.get('/api/seller/orders', need('seller'), wrap(async (req,res) => {
+  app.get('/api/seller/orders', need('seller'), approvedSeller, wrap(async (req,res) => {
     const { rows } = await query('SELECT * FROM orders WHERE seller_id=$1 ORDER BY created_at DESC', [req.user.id]);
     res.json(rows.map(o => ({id:o.id,buyerId:o.buyer_id,projectId:o.project_id,sellerId:o.seller_id,amount:Number(o.amount),commission:Number(o.commission),date:o.created_at.toISOString().slice(0,10),status:o.status})));
   }));
 
-  app.get('/api/seller/payouts', need('seller'), wrap(async (req,res) => {
+  app.get('/api/seller/payouts', need('seller'), approvedSeller, wrap(async (req,res) => {
     const { rows } = await query('SELECT id,seller_id,amount,status,created_at FROM payouts WHERE seller_id=$1 ORDER BY created_at DESC', [req.user.id]);
     res.json(rows.map(p => ({id:p.id,sellerId:p.seller_id,amount:Number(p.amount),status:p.status,date:p.created_at.toISOString().slice(0,10)})));
   }));
 
-  app.get('/api/seller/payout-account', need('seller'), wrap(async (req,res) => {
+  app.get('/api/seller/payout-account', need('seller'), approvedSeller, wrap(async (req,res) => {
     const {rows}=await query('SELECT payout_bank,payout_account_name,payout_last4 FROM seller_profiles WHERE user_id=$1',[req.user.id]);
     res.json(rows[0]||{});
   }));
-  app.get('/api/seller/banks', need('seller'), wrap(async (_req,res) => {
+  app.get('/api/seller/banks', need('seller'), approvedSeller, wrap(async (_req,res) => {
     const result=await payoutProvider('/bank?currency=NGN');
     res.json((result||[]).map(bank=>({name:bank.name,code:bank.code})));
   }));
-  app.put('/api/seller/payout-account', need('seller'), wrap(async (req,res) => {
+  app.put('/api/seller/payout-account', need('seller'), approvedSeller, wrap(async (req,res) => {
     const accountNumber=String(req.body?.accountNumber||''); const bankCode=String(req.body?.bankCode||'');
     if(!/^\d{10}$/.test(accountNumber)||!/^[a-zA-Z0-9_-]{2,20}$/.test(bankCode))return bad(res,'Enter a valid 10-digit Nigerian account number and bank');
     const recipient=await payoutProvider('/transferrecipient',{type:'nuban',name:req.user.name,account_number:accountNumber,bank_code:bankCode,currency:'NGN'});
