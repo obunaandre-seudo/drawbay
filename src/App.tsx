@@ -91,21 +91,35 @@ const AdminNotifications = lazy(() => import('./pages/admin/Notifications'));
 // One file per page lives in src/pages/<area>/. Routes are declared here.
 function PageLoader() {
   return <main className="page-loader" aria-busy="true" aria-label="Loading Guaranteed Impressions">
-    <div className="brand-loader">
-      <span className="brand-loader-mark" aria-hidden="true">GI</span>
-      <strong>Guaranteed Impressions</strong>
-      <span className="brand-loader-line"><i /></span>
+    <div className="loading-dots" aria-hidden="true">
+      <span /><span /><span />
+    </div>
+  </main>;
+}
+function EntranceSplash() {
+  return <main className="entrance-splash" aria-label="Welcome to Guaranteed Impressions">
+    <div className="entrance-splash-brand">
+      <span className="entrance-splash-rule" aria-hidden="true" />
+      <img src="/ves.png" alt="" aria-hidden="true" />
+      <p>VERIFIED PEOPLE. PLANS YOU CAN BUILD ON.</p>
+      <h1>Guaranteed <em>Impressions</em></h1>
+      <span className="entrance-splash-progress" aria-hidden="true"><i /></span>
     </div>
   </main>;
 }
 export default function App() {
-  const [splashVisible, setSplashVisible] = useState(true);
+  const [splashVisible, setSplashVisible] = useState(() => {
+    if (window.location.pathname !== '/') return false;
+    if (sessionStorage.getItem('gi:welcome-splash') === 'seen') return false;
+    sessionStorage.setItem('gi:welcome-splash', 'seen');
+    return true;
+  });
   useEffect(() => {
     const timer = window.setTimeout(() => setSplashVisible(false), 2000);
     return () => window.clearTimeout(timer);
   }, []);
   return <>
-    {splashVisible && <PageLoader />}
+    {splashVisible && <EntranceSplash />}
     <BrowserRouter><Suspense fallback={<PageLoader/>}><Routes>
   <Route path="/seller/sign-up" element={<AuthSellerSignUp/>}/>
   <Route path="/seller/sign-up/:step" element={<AuthSellerSignUp/>}/>
