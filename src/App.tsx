@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { PublicLayout, DashLayout } from './layouts';
+import FirstRun from './pages/account/FirstRun';
 const PublicWelcome = lazy(() => import('./pages/public/Welcome'));
 const PublicGetStarted = lazy(() => import('./pages/public/GetStarted'));
 const PublicAbout = lazy(() => import('./pages/public/About'));
@@ -96,31 +97,38 @@ function PageLoader() {
     </div>
   </main>;
 }
-function EntranceSplash() {
-  return <main className="entrance-splash" aria-label="Welcome to Guaranteed Impressions">
-    <div className="entrance-splash-brand">
-      <span className="entrance-splash-rule" aria-hidden="true" />
-      <img src="/ves.png" alt="" aria-hidden="true" />
-      <p>VERIFIED PEOPLE. PLANS YOU CAN BUILD ON.</p>
-      <h1>Guaranteed <em>Impressions</em></h1>
-      <span className="entrance-splash-progress" aria-hidden="true"><i /></span>
-    </div>
-  </main>;
+type EntryPhase = 'welcome'|'loading'|'region'|'done';
+function readEntryState(): { firstVisit: boolean; phase: EntryPhase } {
+  try {
+    if (localStorage.getItem('gi:site-intro-complete') === 'yes') return { firstVisit: false, phase: 'loading' };
+    if (localStorage.getItem('gi:site-intro-started') === 'yes') return { firstVisit: true, phase: 'loading' };
+    localStorage.setItem('gi:site-intro-started', 'yes');
+    return { firstVisit: true, phase: 'welcome' };
+  } catch { return { firstVisit: false, phase: 'loading' }; }
 }
 export default function App() {
-  const [splashVisible, setSplashVisible] = useState(() => {
-    if (window.location.pathname !== '/') return false;
-    if (sessionStorage.getItem('gi:welcome-splash') === 'seen') return false;
-    sessionStorage.setItem('gi:welcome-splash', 'seen');
-    return true;
-  });
+  const [entryState, setEntryState] = useState(() => readEntryState());
+  const firstVisit = entryState.firstVisit;
+  const entryPhase = entryState.phase;
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashVisible(false), 2000);
-    return () => window.clearTimeout(timer);
-  }, []);
+    if (entryPhase === 'welcome') {
+      const timer = window.setTimeout(() => setEntryState(current => ({ ...current, phase: 'loading' })), 2000);
+      return () => window.clearTimeout(timer);
+    }
+    if (entryPhase === 'loading') {
+      const timer = window.setTimeout(() => setEntryState(current => ({ ...current, phase: firstVisit ? 'region' : 'done' })), 2000);
+      return () => window.clearTimeout(timer);
+    }
+  }, [entryPhase, firstVisit]);
+  const completeFirstVisit = (country: string, region: string) => {
+    try {
+      localStorage.setItem('gi:site-intro-complete', 'yes');
+      localStorage.setItem('gi:country-region', JSON.stringify({ country, region }));
+    } catch { /* Continue if browser storage is unavailable. */ }
+    setEntryState({ firstVisit: false, phase: 'done' });
+  };
   return <>
-    {splashVisible && <EntranceSplash />}
-    <BrowserRouter><Suspense fallback={<PageLoader/>}><Routes>
+    {entryPhase === 'done' && <BrowserRouter><Suspense fallback={<PageLoader/>}><Routes>
   <Route path="/seller/sign-up" element={<AuthSellerSignUp/>}/>
   <Route path="/seller/sign-up/:step" element={<AuthSellerSignUp/>}/>
   <Route element={<PublicLayout/>}>
@@ -217,4 +225,6 @@ export default function App() {
     <Route path="profile" element={<AdminProfile/>}/>
     <Route path="notifications" element={<AdminNotifications/>}/>
   </Route>
-</Routes></Suspense></BrowserRouter></>; }
+</Routes></Suspense></BrowserRouter>}
+    {entryPhase !== 'done' && <FirstRun phase={entryPhase} onComplete={completeFirstVisit}/>}
+  </>; }
