@@ -1,4 +1,4 @@
-export const REFERRAL_RATE = 0.02;
+export const REFERRAL_RATE = 0.05;
 
 export const normalizeReferralCode = value => String(value ?? '').trim().toUpperCase();
 export const isReferralCode = value => /^[A-F0-9]{12}$/.test(value);

@@ -47,6 +47,7 @@ const BuyerProfile = lazy(() => import('./pages/buyer/Profile'));
 const BuyerNotifications = lazy(() => import('./pages/buyer/Notifications'));
 const BuyerSupport = lazy(() => import('./pages/buyer/Support'));
 const AccountReferrals = lazy(() => import('./pages/account/Referrals'));
+const AccountGolden100 = lazy(() => import('./pages/account/Golden100'));
 const SellerOnboarding = lazy(() => import('./pages/seller/Onboarding'));
 const SellerProfileSetup = lazy(() => import('./pages/seller/ProfileSetup'));
 const SellerDashboard = lazy(() => import('./pages/seller/Dashboard'));
@@ -67,6 +68,7 @@ const SellerProfile = lazy(() => import('./pages/seller/Profile'));
 const SellerSettings = lazy(() => import('./pages/seller/Settings'));
 const SellerNotifications = lazy(() => import('./pages/seller/Notifications'));
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
+const AdminGolden100 = lazy(() => import('./pages/admin/Golden100'));
 const AdminReviewQueue = lazy(() => import('./pages/admin/ReviewQueue'));
 const AdminReviewDetail = lazy(() => import('./pages/admin/ReviewDetail'));
 const AdminProjects = lazy(() => import('./pages/admin/Projects'));
@@ -178,6 +180,7 @@ export default function App() {
     <Route path="notifications" element={<BuyerNotifications/>}/>
     <Route path="support" element={<BuyerSupport/>}/>
     <Route path="referrals" element={<AccountReferrals/>}/>
+    <Route path="golden-100" element={<AccountGolden100/>}/>
   </Route>
   <Route path="/seller" element={<DashLayout role="seller"/>}>
     <Route path="onboarding" element={<SellerOnboarding/>}/>
@@ -200,9 +203,11 @@ export default function App() {
     <Route path="settings" element={<SellerSettings/>}/>
     <Route path="notifications" element={<SellerNotifications/>}/>
     <Route path="referrals" element={<AccountReferrals/>}/>
+    <Route path="golden-100" element={<AccountGolden100/>}/>
   </Route>
   <Route path="/admin" element={<DashLayout role="admin"/>}>
     <Route path="dashboard" element={<AdminDashboard/>}/>
+    <Route path="golden-100" element={<AdminGolden100/>}/>
     <Route path="reviews" element={<AdminReviewQueue/>}/>
     <Route path="reviews/:id" element={<AdminReviewDetail/>}/>
     <Route path="projects" element={<AdminProjects/>}/>

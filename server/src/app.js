@@ -14,6 +14,7 @@ import fileRoutes from './routes/files.js';
 import stateRoutes from './routes/state.js';
 import contactRoutes from './routes/contact.js';
 import referralRoutes from './routes/referrals.js';
+import goldenRoutes from './routes/golden.js';
 import { query } from './db.js';
 
 export const app = express();
@@ -109,6 +110,7 @@ fileRoutes(app);
 stateRoutes(app);
 contactRoutes(app);
 referralRoutes(app);
+goldenRoutes(app);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found' }));
 const here = path.dirname(fileURLToPath(import.meta.url));

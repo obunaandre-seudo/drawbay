@@ -3,6 +3,7 @@ import { wrap, need, bad } from '../middleware.js';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { getObjectStorage, getStorageBucket, portfolioStorageUnavailable } from '../object-storage.js';
+import { processOrderRefund } from '../refunds.js';
 
 export default function adminRoutes(app, overrides = {}) {
   const getBucket = overrides.getBucket || getStorageBucket;
@@ -83,23 +84,42 @@ export default function adminRoutes(app, overrides = {}) {
   app.get('/api/admin/orders', need('admin'), wrap(async (_req,res) => { const { rows }=await query('SELECT * FROM orders ORDER BY created_at DESC'); res.json(rows.map(orderOut)); }));
   app.post('/api/admin/orders/:id/refund', need('admin'), wrap(async (req,res) => {
     if(process.env.NODE_ENV==='production'&&process.env.ENABLE_COMMERCE!=='true')return res.status(503).json({error:'Commerce is not enabled for this deployment'});
-    if(!process.env.PAYSTACK_SECRET_KEY)return res.status(503).json({error:'Refunds are not configured for this deployment'});
     const reason=String(req.body?.reason||'').trim();
     if(reason.length<5||reason.length>500)return bad(res,'Add a refund reason (5–500 characters)');
-    const {rows}=await query(`SELECT o.id,o.payment_id,o.amount,o.status,p.reference FROM orders o JOIN payments p ON p.id=o.payment_id WHERE o.id=$1`,[req.params.id]);
-    const order=rows[0]; if(!order)return res.status(404).json({error:'Order not found'});
+    const {rows}=await query(`SELECT o.id,o.payment_id,o.buyer_id,o.status,o.cash_amount_minor,o.wallet_spend_seat_no,
+        o.golden_wallet_spend_usd,o.account_wallet_spend_usd,p.reference
+      FROM orders o JOIN payments p ON p.id=o.payment_id WHERE o.id=$1`,[req.params.id]);
+    const order=rows[0];if(!order)return res.status(404).json({error:'Order not found'});
     if(order.status!=='paid')return res.status(409).json({error:'Only paid orders can be refunded'});
+    const cashMinor=Number(order.cash_amount_minor||0);
+    if(cashMinor>0&&!process.env.PAYSTACK_SECRET_KEY)return res.status(503).json({error:'Refunds are not configured for this deployment'});
+    if(cashMinor===0){
+      const result=await transaction(async client=>{
+        const ins=await client.query(`INSERT INTO refunds(order_id,payment_id,amount_minor,reason,status) VALUES($1,$2,0,$3,'processed')
+          ON CONFLICT(order_id) DO NOTHING RETURNING id`,[order.id,order.payment_id,reason]);
+        if(!ins.rows[0])return null;
+        await processOrderRefund(client,order.id);
+        await log(req.user.email,`Wallet-only order ${order.id} refunded: ${reason}`,client);
+        return ins.rows[0];
+      });
+      if(!result)return res.status(409).json({error:'A refund has already been requested for this order'});
+      return res.json({id:result.id,status:'processed',message:'Wallet spend was restored to the buyer wallet.'});
+    }
     const reservation=await transaction(async client=>{
-      const ins=await client.query(`INSERT INTO refunds(order_id,payment_id,amount_minor,reason) VALUES($1,$2,$3,$4) ON CONFLICT(order_id) DO NOTHING RETURNING id`,[order.id,order.payment_id,Math.round(Number(order.amount)*100),reason]);
+      const ins=await client.query(`INSERT INTO refunds(order_id,payment_id,amount_minor,reason) VALUES($1,$2,$3,$4) ON CONFLICT(order_id) DO NOTHING RETURNING id`,[order.id,order.payment_id,cashMinor,reason]);
       if(!ins.rows[0])return null;
       await log(req.user.email,`Refund requested for order ${order.id}: ${reason}`,client);
       return ins.rows[0];
     });
     if(!reservation)return res.status(409).json({error:'A refund has already been requested for this order'});
     try{
-      const response=await fetch('https://api.paystack.co/refund',{method:'POST',headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({transaction:order.reference,amount:Math.round(Number(order.amount)*100),merchant_note:reason})});
-      const body=await response.json(); if(!response.ok||!body.status)throw new Error(body.message||'Provider rejected the refund request');
-      await query(`UPDATE refunds SET provider_id=$1,status=$2,updated_at=now() WHERE id=$3`,[String(body.data.id),['pending','processing','needs-attention','processed','failed'].includes(body.data.status)?body.data.status:'pending',reservation.id]);
+      const response=await fetch('https://api.paystack.co/refund',{method:'POST',headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({transaction:order.reference,amount:cashMinor,merchant_note:reason})});
+      const body=await response.json();if(!response.ok||!body.status)throw new Error(body.message||'Provider rejected the refund request');
+      const providerStatus=['pending','processing','needs-attention','processed','failed'].includes(body.data.status)?body.data.status:'pending';
+      await transaction(async client=>{
+        await client.query('UPDATE refunds SET provider_id=$1,status=$2,updated_at=now() WHERE id=$3',[String(body.data.id),providerStatus,reservation.id]);
+        if(providerStatus==='processed')await processOrderRefund(client,order.id);
+      });
       return res.status(202).json({id:reservation.id,status:body.data.status||'pending'});
     }catch(error){
       await log(req.user.email,`Refund request failed for order ${order.id}: ${String(error.message).slice(0,300)}`);
@@ -216,7 +236,7 @@ export default function adminRoutes(app, overrides = {}) {
     });
     result ? res.json({ message: 'Seller application declined' }) : res.status(409).json({ error: 'Seller application is no longer pending' });
   }));
-  app.get('/api/admin/settings', need('admin'), wrap(async (_req,res) => { const { rows }=await query('SELECT commission_rate,processing_rate,upload_fee FROM settings WHERE id=true'); const s=rows[0]; res.json({commissionRate:Number(s.commission_rate),processingRate:Number(s.processing_rate),uploadFee:Number(s.upload_fee)}); }));
+  app.get('/api/admin/settings', need('admin'), wrap(async (_req,res) => { const { rows }=await query('SELECT commission_rate,processing_rate,upload_fee,ngn_per_usd FROM settings WHERE id=true'); const s=rows[0]; res.json({commissionRate:Number(s.commission_rate),processingRate:Number(s.processing_rate),uploadFee:Number(s.upload_fee),ngnPerUsd:s.ngn_per_usd===null?null:Number(s.ngn_per_usd)}); }));
   app.put('/api/admin/categories', need('admin'), wrap(async (req,res) => {
     const names=[...new Set((Array.isArray(req.body?.categories)?req.body.categories:[]).map(x=>String(x).trim()).filter(x=>x.length>=2&&x.length<=100))];
     if(!names.length||names.length>100)return bad(res,'Keep between 1 and 100 valid categories');
@@ -230,10 +250,18 @@ export default function adminRoutes(app, overrides = {}) {
 
   app.put('/api/admin/settings', need('admin'), wrap(async (req,res) => {
     const commissionRate = Number(req.body?.commissionRate), processingRate = Number(req.body?.processingRate), uploadFee = Number(req.body?.uploadFee);
-    if (!(commissionRate >= 0 && commissionRate < 1) || !(processingRate >= 0 && processingRate < 1) || !(uploadFee >= 0 && uploadFee <= 1_000_000_000)) return bad(res,'Invalid settings');
-    await query('UPDATE settings SET commission_rate=$1,processing_rate=$2,upload_fee=$3 WHERE id=true',[commissionRate,processingRate,uploadFee]);
-    await log(req.user.email,'Settings changed');
-    res.json({commissionRate,processingRate,uploadFee});
+    const rawRate=req.body?.ngnPerUsd;
+    const ngnPerUsd=rawRate===null||rawRate===''||rawRate===undefined?null:Number(rawRate);
+    if (!(commissionRate >= 0 && commissionRate < 1) || !(processingRate >= 0 && processingRate < 1) || !(uploadFee >= 0 && uploadFee <= 1_000_000_000) || (ngnPerUsd!==null&&!(ngnPerUsd>0&&ngnPerUsd<=1_000_000))) return bad(res,'Invalid settings');
+    await transaction(async client=>{
+      const old=(await client.query('SELECT ngn_per_usd FROM settings WHERE id=true FOR UPDATE')).rows[0];
+      const conversionRate=Number(old?.ngn_per_usd||ngnPerUsd||0);
+      if(conversionRate>0)await client.query(`UPDATE golden_wallet_entries SET amount=ROUND(amount/$1::numeric,2),currency='USD',
+        memo=memo || ' (converted to USD)' WHERE currency='NGN'`,[conversionRate]);
+      await client.query('UPDATE settings SET commission_rate=$1,processing_rate=$2,upload_fee=$3,ngn_per_usd=$4 WHERE id=true',[commissionRate,processingRate,uploadFee,ngnPerUsd]);
+      await log(req.user.email,`Settings changed; wallet conversion set to ${ngnPerUsd===null?'not configured':`NGN ${ngnPerUsd} per USD`}`,client);
+    });
+    res.json({commissionRate,processingRate,uploadFee,ngnPerUsd});
   }));
 
   app.post('/api/admin/payouts', need('admin'), wrap(async (req,res) => {

@@ -19,7 +19,7 @@ export default function stateRoutes(app) {
       query(isAdmin ? "SELECT id,name,email,to_char(created_at,'YYYY-MM-DD') AS joined FROM users WHERE role='buyer' ORDER BY created_at DESC" : 'SELECT 1 WHERE false'),
       query(orderSql, isAdmin ? [] : [user.id]),
       query(isAdmin ? 'SELECT * FROM payouts ORDER BY created_at DESC' : isSeller ? 'SELECT * FROM payouts WHERE seller_id=$1 ORDER BY created_at DESC' : 'SELECT * FROM payouts WHERE false', isSeller ? [user.id] : []),
-      query('SELECT commission_rate,processing_rate,upload_fee FROM settings WHERE id=true'),
+      query('SELECT commission_rate,processing_rate,upload_fee,ngn_per_usd FROM settings WHERE id=true'),
       query(user.role === 'buyer' ? 'SELECT project_id FROM wishlist_items WHERE buyer_id=$1' : 'SELECT project_id FROM wishlist_items WHERE false', user.role === 'buyer' ? [user.id] : []),
       query(user.role === 'buyer' ? 'SELECT project_id,qty FROM cart_items WHERE buyer_id=$1' : 'SELECT project_id,qty FROM cart_items WHERE false', user.role === 'buyer' ? [user.id] : []),
       query(isAdmin ? 'SELECT to_char(created_at,\'YYYY-MM-DD\') AS when,who,what FROM audit ORDER BY id DESC LIMIT 500' : 'SELECT 1 WHERE false'),
@@ -30,7 +30,7 @@ export default function stateRoutes(app) {
         ) messages ORDER BY created_at DESC` : 'SELECT id,subject,status FROM support_tickets WHERE user_id=$1 ORDER BY created_at DESC',isAdmin?[]:[user.id]),
       query('SELECT name AS category FROM categories ORDER BY name')
     ]);
-    const settingsRow = settings.rows[0] || { commission_rate: 0.15, processing_rate: 0.015, upload_fee: 10000 };
+    const settingsRow = settings.rows[0] || { commission_rate: 0.15, processing_rate: 0.015, upload_fee: 10000, ngn_per_usd:null };
     const sellerData = sellers.rows.map(s => ({ id: s.id, slug: s.slug || s.id, name: s.name, studio: s.studio || s.name, bio: s.bio || '', location: s.location || '', email: s.email, verified: !!s.studio_verified, professionalTitle: s.professional_title || '', specializations: Array.isArray(s.specializations) ? s.specializations : [], applicationStatus: s.application_status || 'pending' }));
     res.json({
       projects: projects.rows.map(projectOut), sellers: sellerData,
@@ -38,7 +38,7 @@ export default function stateRoutes(app) {
       orders: orders.rows.map(orderOut),
       payouts: payouts.rows.map(p => ({ id: p.id, sellerId: p.seller_id, amount: Number(p.amount), date: p.created_at?.toISOString?.().slice(0,10), status: p.status })),
       wishlist: wishlist.rows.map(x => x.project_id), cart: cart.rows.map(x => ({ id: x.project_id, qty: x.qty })),
-      session: user.role, currentUser:safeUser(user), settings: { commissionRate: Number(settingsRow.commission_rate), processingRate: Number(settingsRow.processing_rate), uploadFee: Number(settingsRow.upload_fee) },
+      session: user.role, currentUser:safeUser(user), settings: { commissionRate: Number(settingsRow.commission_rate), processingRate: Number(settingsRow.processing_rate), uploadFee: Number(settingsRow.upload_fee), ngnPerUsd:settingsRow.ngn_per_usd===null?null:Number(settingsRow.ngn_per_usd) },
       audit: audit.rows, categories: categories.rows.map(x => x.category),
       support: support.rows, notifications: notifications.rows.map(x => x.message)
     });
@@ -55,7 +55,7 @@ export default function stateRoutes(app) {
       projects:projects.rows.map(projectOut),
       sellers:sellers.rows.map(s=>({id:s.id,slug:s.slug,name:s.name,studio:s.studio,bio:s.bio,location:s.location,verified:s.verified,email:'',professionalTitle:s.professional_title||'',specializations:Array.isArray(s.specializations)?s.specializations:[],applicationStatus:'approved'})),
       buyers:[],orders:[],payouts:[],wishlist:[],cart:[],session:null,
-      settings:{commissionRate:0.15,processingRate:0.015,uploadFee:0},audit:[],
+      settings:{commissionRate:0.15,processingRate:0.015,uploadFee:0,ngnPerUsd:null},audit:[],
       categories:categories.rows.map(c=>c.category),support:[],notifications:[]
     });
   }));

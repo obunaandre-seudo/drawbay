@@ -11,7 +11,7 @@ export const CheckoutResult = ({ok}:{ok:boolean}) => {
     if(!reference){setState('failed');setMessage('We could not find the payment reference. Check your purchases or contact support.');return;}
     verifyPayment(reference).then(async result=>{
       if(result.status!=='success')throw new Error('Payment is not confirmed yet. Please refresh this page in a moment.');
-      await refreshDb();setState('success');setMessage('Your payment is confirmed. Your purchased plans are now available in your account.');
+      await refreshDb();setState('success');setMessage('Your purchase is confirmed. Your purchased plans are now available in your account.');
     }).catch((error:any)=>{setState('failed');setMessage(error.message||'We could not confirm the payment.');});
   },[ok,params]);
   return <main className="center"><h1>{state==='checking'?'Checking payment':state==='success'?'Payment confirmed':'Payment not confirmed'}</h1><p role="status">{message}</p>
