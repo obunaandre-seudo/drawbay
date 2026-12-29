@@ -97,8 +97,9 @@ export async function signIn(role: Role,email: string,password: string) {
   const result = await request<{user:{role:Role}}>('/auth/login',{method:'POST',body:JSON.stringify({role,email,password})});
   return finishSignIn(result.user);
 }
-export async function signUp(role: Exclude<Role,'admin'>, name: string,email: string,password: string,referralCode='') {
-  const result = await request<{message:string;referralCode:string;user:{role:Role}}>('/auth/register',{method:'POST',body:JSON.stringify({role,name,email,password,referralCode})});
+export interface GoldenSignupResult {status:'assigned'|'full'|'not_requested';number?:number;label?:string;country?:string;market?:string;message?:string}
+export async function signUp(role: Exclude<Role,'admin'>, name: string,email: string,password: string,referralCode='',goldenSeat?:{country:string;market:string}|null) {
+  const result = await request<{message:string;referralCode:string;user:{role:Role};goldenSeat:GoldenSignupResult}>('/auth/register',{method:'POST',body:JSON.stringify({role,name,email,password,referralCode,goldenSeat})});
   await finishSignIn(result.user);
   return result;
 }
@@ -142,7 +143,7 @@ export interface GoldenMemberSummary {
   activities:Array<{order_id:string;task:string;referred_member:string;task_amount:number;created_at:string;referral_5:number;golden_2_5:number;escrow_status:'pending'|'confirmed'}>;
 }
 export interface GoldenAdminSummary {
-  total:number;filled:number;totalWalletsCreated:number;totalValueUsd:number;totalReferral5PaidUsd:number;totalGolden2_5UnlockedUsd:number;escrowPendingUsd:number;ngnPerUsd:number|null;canApproveAllocation:boolean;
+  total:number;filled:number;totalMemberAccounts:number;totalWalletsCreated:number;walletValueIssuedUsd:number;totalValueUsd:number;totalReferral5PaidUsd:number;totalGolden2_5UnlockedUsd:number;escrowPendingUsd:number;ngnPerUsd:number|null;canApproveAllocation:boolean;
   countries:Array<{country:string;total:number;filled:number}>;
   seats:Array<{number:number;country:string;market:string;phone:string;member_status:string;guardian_name:string;guardian_contact:string;joined_at:string;user_id:string;name:string;email:string;referral_code:string;referral5:number;golden2_5:number}>;
 }

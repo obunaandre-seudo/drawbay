@@ -112,6 +112,28 @@ test('Golden admin endpoints use the existing admin role and do not need a separ
   assert.match((await response.json()).error,/Sign in required/);
 });
 
+test('Golden admin counts member accounts, seat assignments, and base wallet ledger entries separately',async t=>{
+  const query=async sql=>{
+    if(sql.includes('FROM golden_country_allocations'))return {rows:[{country:'Nigeria',total:25,filled:1}]};
+    if(sql.includes('FROM golden_seats s JOIN users'))return {rows:[{seat_no:1,name:'Nigerian Member',email:'member@example.test',country:'Nigeria',market:'Lagos',referral_5:0,golden_2_5:0}]};
+    if(sql.includes('AS referral_5_paid'))return {rows:[{referral_5_paid:0,golden_2_5_unlocked:0,escrow_pending:0}]};
+    if(sql.includes('AS member_accounts'))return {rows:[{member_accounts:42,wallets_created:1,wallet_value_issued:1550}]};
+    if(sql.includes('SELECT ngn_per_usd'))return {rows:[{ngn_per_usd:1500}]};
+    throw new Error(`Unexpected query: ${sql}`);
+  };
+  const app=express();app.use(express.json());app.use((req,_res,next)=>{req.user={id:'admin',email:'admin@example.test'};next();});
+  goldenRoutes(app,{query,adminGuard:(_req,_res,next)=>next()});
+  const server=createServer(app);const origin=await listen(server);t.after(()=>close(server));
+  const response=await fetch(`${origin}/api/admin/golden-100`);
+  assert.equal(response.status,200);
+  const body=await response.json();
+  assert.equal(body.filled,1);
+  assert.equal(body.totalMemberAccounts,42);
+  assert.equal(body.totalWalletsCreated,1);
+  assert.equal(body.walletValueIssuedUsd,1550);
+  assert.equal(body.totalValueUsd,155000);
+});
+
 test('Founder can move unfilled country allocation only into a full market and the total stays fixed',async t=>{
   const before=process.env.GOLDEN_FOUNDER_EMAIL;process.env.GOLDEN_FOUNDER_EMAIL='member@example.test';
   t.after(()=>{if(before===undefined)delete process.env.GOLDEN_FOUNDER_EMAIL;else process.env.GOLDEN_FOUNDER_EMAIL=before;});

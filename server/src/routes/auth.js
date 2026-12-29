@@ -6,6 +6,7 @@ import { query, transaction, hash, check, sign, safeUser, log } from '../lib.js'
 import { wrap, need, bad } from '../middleware.js';
 import { issueToken } from '../mail.js';
 import { isReferralCode, normalizeReferralCode } from '../referrals.js';
+import { GOLDEN_COUNTRY_ALLOCATIONS, claimGoldenSeat } from '../golden.js';
 import { getObjectStorage, getStorageBucket, portfolioStorageUnavailable } from '../object-storage.js';
 
 const emailPattern = /^\S+@\S+\.\S+$/;
@@ -231,7 +232,17 @@ export default function authRoutes(app, overrides = {}) {
     if (password.length < 12 || password.length > 256) return bad(res, 'Use a password with at least 12 characters');
     const referralCode = normalizeReferralCode(req.body?.referralCode);
     if (referralCode && !isReferralCode(referralCode)) return bad(res, 'Referral code is invalid');
-    const result = await transaction(async client => {
+    const goldenInput = req.body?.goldenSeat;
+    let goldenRequest = null;
+    if (goldenInput !== undefined && goldenInput !== null) {
+      if (!goldenInput || typeof goldenInput !== 'object' || Array.isArray(goldenInput)) return bad(res, 'Golden seat details are invalid');
+      const country = clean(goldenInput.country, 80);
+      const market = clean(goldenInput.market, 120);
+      if (!GOLDEN_COUNTRY_ALLOCATIONS.some(item => item.country === country)) return bad(res, 'Choose a supported Golden 100 country');
+      if (market.length < 2) return bad(res, 'Enter your country market, city, or region for the Golden seat');
+      goldenRequest = { country, market };
+    }
+    const result = await runTransaction(async client => {
       let referredById = null;
       if (referralCode) {
         const referrer = await client.query('SELECT id FROM users WHERE referral_code=$1', [referralCode]);
@@ -240,17 +251,35 @@ export default function authRoutes(app, overrides = {}) {
       }
       const { rows } = await client.query(
         'INSERT INTO users (role,name,email,pass,verified,referred_by_id) VALUES ($1,$2,$3,$4,true,$5) ON CONFLICT (email) DO NOTHING RETURNING id,role,name,email,verified,referral_code',
-        [role, name, email, hash(password), referredById]
+        [role, name, email, hashPassword(password), referredById]
       );
       const user = rows[0];
       if (!user) return null;
-      await log(email, `Registered ${role} account`, client);
-      return user;
+      let goldenSeat = { status: 'not_requested' };
+      if (goldenRequest) {
+        const assigned = await claimGoldenSeat(client, { userId: user.id, ...goldenRequest });
+        if (assigned.seat) {
+          goldenSeat = {
+            status: 'assigned',
+            number: Number(assigned.seat.seat_no),
+            label: `Golden ${String(assigned.seat.seat_no).padStart(3, '0')}`,
+            country: assigned.seat.country,
+            market: assigned.seat.market
+          };
+          await writeLog(email, `Claimed ${goldenSeat.label} during account creation in ${goldenSeat.country} / ${goldenSeat.market}`, client);
+        } else if (assigned.full) {
+          goldenSeat = { status: 'full', country: goldenRequest.country, message: assigned.error };
+        } else {
+          throw new Error(assigned.error || 'Golden seat assignment failed');
+        }
+      }
+      await writeLog(email, `Registered ${role} account`, client);
+      return { user, goldenSeat };
     });
     if (result?.invalidReferral) return bad(res, 'Referral code is not valid');
     if (!result) return res.status(409).json({ error: 'An account with that email already exists' });
-    res.setHeader('Set-Cookie', sessionCookie(sign(result)));
-    res.status(201).json({ message: 'Account created.', referralCode: result.referral_code, user: safeUser(result) });
+    res.setHeader('Set-Cookie', sessionCookie(sign(result.user)));
+    res.status(201).json({ message: 'Account created.', referralCode: result.user.referral_code, user: safeUser(result.user), goldenSeat: result.goldenSeat });
   }));
 
   app.post('/api/auth/verify-email', wrap(async (req, res) => {

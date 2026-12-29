@@ -4,9 +4,18 @@ import { Field, Logo } from '../ui';
 import * as api from '../services/api';
 import type { Role } from '../types';
 
+const GOLDEN_COUNTRIES=['Nigeria','Ghana','Kenya','South Africa','USA','UK','Canada','India','Philippines','Cameroon','Uganda','Brazil'];
+const FIRST_RUN_COUNTRY_TO_GOLDEN:Record<string,string>={NG:'Nigeria',GH:'Ghana',KE:'Kenya',ZA:'South Africa',US:'USA',GB:'UK',CA:'Canada',IN:'India',PH:'Philippines',CM:'Cameroon',UG:'Uganda',BR:'Brazil'};
+function firstRunGoldenLocation(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('gi:country-region')||'null');
+    return {goldenCountry:FIRST_RUN_COUNTRY_TO_GOLDEN[String(saved?.country||'').toUpperCase()]||'',market:String(saved?.region||'').trim()};
+  }catch{return {goldenCountry:'',market:''};}
+}
+
 export function AuthForm({role,mode}:{role:Role;mode:'sign-in'|'sign-up'|'forgot-password'|'reset-password'|'verify-email'}) {
   const nav=useNavigate(); const [params]=useSearchParams();
-  const [v,setV]=useState<any>({email:params.get('email')||'',password:'',name:'',confirm:'',referralCode:params.get('ref')||''});
+  const [v,setV]=useState<any>(()=>({email:params.get('email')||'',password:'',name:'',confirm:'',referralCode:params.get('ref')||'',joinGolden:true,...firstRunGoldenLocation()}));
   const [err,setErr]=useState<any>({}); const [busy,setBusy]=useState(false); const [done,setDone]=useState('');
   const set=(k:string)=>(e:any)=>setV({...v,[k]:e.target.value});
   const token=params.get('token')||'';
@@ -17,12 +26,18 @@ export function AuthForm({role,mode}:{role:Role;mode:'sign-in'|'sign-up'|'forgot
     if(['sign-in','sign-up','reset-password'].includes(mode)&&(v.password||'').length<(mode==='sign-in'?1:12))x.password=mode==='sign-in'?'Enter your password':'Use at least 12 characters';
     if(['sign-up','reset-password'].includes(mode)&&v.password!==v.confirm)x.confirm='Passwords do not match';
     if(mode==='sign-up'&&(v.name||'').trim().length<2)x.name='Enter your full name';
+    if(mode==='sign-up'&&role==='buyer'&&v.joinGolden){if(!v.goldenCountry)x.goldenCountry='Choose a Golden 100 country';if((v.market||'').trim().length<2)x.market='Enter your city, state, or market';}
     if(mode==='reset-password'&&!token)x.form='This reset link is missing or invalid';
     setErr(x);if(Object.keys(x).length)return;
     setBusy(true);
     try{
       if(mode==='sign-in'){const user=await api.signIn(role,v.email,v.password);const target=user.role==='admin'?'/admin/dashboard':params.get('returnTo')||`/${user.role}/dashboard`;nav(target.startsWith('/')&&!target.startsWith('//')?target:`/${user.role}/dashboard`,{replace:true});return;}
-      if(mode==='sign-up'){const r:any=await api.signUp(role as Exclude<Role,'admin'>,v.name,v.email,v.password,v.referralCode);nav(`/${role}/dashboard`,{replace:true,state:{accountCreated:true,referralCode:r.referralCode}});return;}
+      if(mode==='sign-up'){
+        const seat=v.joinGolden?{country:v.goldenCountry,market:v.market.trim()}:null;
+        const r:any=await api.signUp(role as Exclude<Role,'admin'>,v.name,v.email,v.password,v.referralCode,seat);
+        const target=role==='buyer'&&v.joinGolden?'/buyer/golden-100':`/${role}/dashboard`;
+        nav(target,{replace:true,state:{accountCreated:true,referralCode:r.referralCode,goldenSeat:r.goldenSeat}});return;
+      }
       if(mode==='forgot-password'){const r:any=await api.requestPasswordReset(v.email);setDone(r.message);return;}
       if(mode==='reset-password'){const r:any=await api.resetPassword(token,v.password);setDone(r.message);return;}
     }catch(error:any){setErr({form:error.message});}
@@ -41,6 +56,14 @@ export function AuthForm({role,mode}:{role:Role;mode:'sign-in'|'sign-up'|'forgot
     {mode==='verify-email'?<div>{err.form&&<p className="err" role="alert">{err.form}</p>}{done?<><p className="ok" role="status">{done}</p><Link className="btn" to={`/${role}/sign-in`}>Continue to sign in</Link></>:busy?<p role="status">Verifying your link…</p>:<><p>Use the verification link we sent to your email address.</p><form onSubmit={async e=>{e.preventDefault();setBusy(true);try{const r:any=await api.resendVerification(v.email);setDone(r.message)}catch(ex:any){setErr({form:ex.message})}finally{setBusy(false)}}}><Field label="Email" type="email" value={v.email} onChange={set('email')}/><button className="btn" disabled={busy}>Resend verification email</button></form></>}</div>:
     <>{done?<p className="ok" role="status">{done}</p>:<form onSubmit={submit} noValidate>
       {mode==='sign-up'&&<Field label="Full name" autoComplete="name" value={v.name} onChange={set('name')} error={err.name}/>}
+      {mode==='sign-up'&&role==='buyer'&&<section className="auth-golden-enrollment">
+        <label className="auth-golden-toggle"><input type="checkbox" checked={!!v.joinGolden} onChange={e=>setV({...v,joinGolden:e.target.checked})}/><span><strong>Join the free Golden 100</strong><small>Get one allocated seat and a $1,550 USD design wallet when your account is created.</small></span></label>
+        {v.joinGolden&&<div className="auth-golden-fields">
+          <Field as="select" label="Golden seat country" value={v.goldenCountry} onChange={set('goldenCountry')} error={err.goldenCountry}><option value="">Choose your country</option>{GOLDEN_COUNTRIES.map(country=><option key={country} value={country}>{country}</option>)}</Field>
+          <Field label="City, state, or market" autoComplete="address-level2" value={v.market} onChange={set('market')} error={err.market} placeholder="e.g. Lagos" maxLength={120}/>
+          <small>Seats are free and allocated first come, first served. A full country’s allocation cannot accept another seat without Founder approval.</small>
+        </div>}
+      </section>}
       {mode==='sign-up'&&<Field label="Referral code (optional)" autoComplete="off" value={v.referralCode} onChange={set('referralCode')} maxLength={12}/>}
       {mode!=='reset-password'&&<Field label="Email" type="email" autoComplete="email" value={v.email} onChange={set('email')} error={err.email}/>}
       {['sign-in','sign-up','reset-password'].includes(mode)&&<Field label="Password" type="password" autoComplete={mode==='sign-in'?'current-password':'new-password'} value={v.password} onChange={set('password')} error={err.password}/>}

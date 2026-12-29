@@ -516,3 +516,12 @@ h1,h2,h3{color:var(--ink);letter-spacing:-.035em}h1{font-size:clamp(2rem,4.5vw,3
 @media(max-width:680px){.first-run-welcome{padding:25px 18px 58px}.first-run-welcome-card{padding-inline:3px}.first-run-welcome h1{font-size:clamp(2.55rem,11vw,5rem)}.first-run-sparkle{top:18%;right:2%;transform:scale(.65)}.first-run-welcome-footer{font-size:7px;letter-spacing:.09em}.first-run-loader-card{min-height:390px}.first-run-region-page{justify-content:flex-start;padding:92px 20px 62px}.first-run-region-top{top:19px}.first-run-region-top>span{font-size:7px;text-align:right}.first-run-region-layout{grid-template-columns:1fr;gap:25px;margin:8px auto 26px}.first-run-region-intro{min-height:0;padding-top:4px}.first-run-region-intro .first-run-eyebrow{margin-bottom:11px}.first-run-region-intro h1{font-size:clamp(2.8rem,12vw,4.4rem)}.first-run-region-intro>p:not(.first-run-eyebrow){max-width:440px;margin-top:14px;font-size:.83rem}.first-run-globe{right:0;bottom:7px;width:104px;opacity:.63}.first-run-region-note{position:relative;bottom:auto;margin-top:20px}.first-run-region-card{padding:24px 20px;border-radius:17px}.first-run-region-card h2{margin-top:21px}.first-run-region-card form{gap:14px}.first-run-region-footer{bottom:17px;font-size:7px}}
 @media(max-width:390px){.first-run-region-page{padding-inline:15px}.first-run-region-top>span{max-width:135px}.first-run-region-card{padding:21px 16px}.first-run-region-intro h1{font-size:2.75rem}.first-run-globe{width:80px}.first-run-welcome-footer span:last-child{max-width:130px;text-align:right}}
 @media(prefers-reduced-motion:reduce){.first-run-shell *, .first-run-shell *:before,.first-run-shell *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}.first-run-welcome-progress span{transform:scaleX(1)}}
+
+.auth-golden-enrollment{margin:10px 0 4px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)}
+.auth-golden-toggle{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.auth-golden-toggle input{margin-top:4px;accent-color:var(--acc)}
+.auth-golden-toggle span{display:grid;gap:4px}
+.auth-golden-toggle strong{font-size:.88rem}
+.auth-golden-toggle small,.auth-golden-fields>small{color:var(--mut);font-size:.76rem;line-height:1.5}
+.auth-golden-fields{display:grid;gap:10px;margin:14px 0 0 25px}
+.auth-golden-fields .field{margin:0}

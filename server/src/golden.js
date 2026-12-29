@@ -9,6 +9,26 @@ export const GOLDEN_COUNTRY_ALLOCATIONS = Object.freeze([
 
 export const goldenSeatLabel = number => `Golden ${String(number).padStart(3,'0')}`;
 
+export async function claimGoldenSeat(client, { userId, country, market, phone = '', status = 'active', guardianName = '', guardianContact = '' }) {
+  await client.query('SELECT pg_advisory_xact_lock(73001229)');
+  const existing = await client.query('SELECT seat_no FROM golden_seats WHERE current_user_id=$1', [userId]);
+  if (existing.rows[0]) return { error: 'This account already has one Golden seat', status: 409 };
+  const allocation = await client.query('SELECT total FROM golden_country_allocations WHERE country=$1 FOR UPDATE', [country]);
+  if (!allocation.rows[0]) return { error: 'Choose one of the supported Golden 100 countries', status: 400 };
+  const filled = await client.query('SELECT count(*)::int AS count FROM golden_seats WHERE country=$1', [country]);
+  if (Number(filled.rows[0]?.count || 0) >= Number(allocation.rows[0].total)) {
+    return { error: `${country} allocation is full`, status: 409, full: true };
+  }
+  const last = await client.query('SELECT COALESCE(max(seat_no),0)::int AS last FROM golden_seats');
+  const seatNo = Number(last.rows[0]?.last || 0) + 1;
+  if (seatNo > 100) return { error: 'All 100 Golden seats are assigned', status: 409, full: true };
+  const created = await client.query(`INSERT INTO golden_seats(seat_no,current_user_id,country,market,phone,member_status,guardian_name,guardian_contact)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`, [seatNo,userId,country,market,phone,status,guardianName,guardianContact]);
+  await client.query(`INSERT INTO golden_wallet_entries(seat_no,entry_type,amount,currency,status,memo,unlocked_at)
+    VALUES($1,'base',$2,'USD','available','Golden 100 base wallet value',now())`, [seatNo,GOLDEN_BASE_VALUE_USD]);
+  return { seat: created.rows[0] };
+}
+
 export function calculateGoldenRewards(amount) {
   const cents = Math.round(Number(amount) * 100);
   if (!Number.isSafeInteger(cents) || cents <= 0) throw new TypeError('Paid task amount must be positive');

@@ -1,6 +1,6 @@
 import { query as defaultQuery, transaction as defaultTransaction, log } from '../lib.js';
 import { wrap, need, bad } from '../middleware.js';
-import { GOLDEN_BASE_VALUE_USD } from '../golden.js';
+import { GOLDEN_BASE_VALUE_USD, claimGoldenSeat } from '../golden.js';
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { getObjectStorage, getStorageBucket, portfolioStorageUnavailable } from '../object-storage.js';
@@ -117,32 +117,20 @@ export default function goldenRoutes(app, overrides = {}) {
     if (!validStatus(status)) return bad(res,'Choose Young, Learning, or Active for your member status');
     if (status==='young' && (!guardianName || !guardianContact)) return bad(res,'Guardian name and contact are required for a Young member');
     const result = await transaction(async client => {
-      await client.query('SELECT pg_advisory_xact_lock(73001229)');
       const user = await client.query("SELECT id,name,role,verified FROM users WHERE id=$1 FOR UPDATE",[req.user.id]);
       if (!user.rows[0] || !['buyer','seller'].includes(user.rows[0].role)) return {error:'Member account not found',status:404};
       if (!user.rows[0].verified) return {error:'Verify your account email before claiming a Golden seat',status:403};
-      const existing = await client.query('SELECT seat_no FROM golden_seats WHERE current_user_id=$1',[req.user.id]);
-      if (existing.rows[0]) return {error:'This account already has one Golden seat',status:409};
-      const allocation = await client.query('SELECT total FROM golden_country_allocations WHERE country=$1 FOR UPDATE',[country]);
-      if (!allocation.rows[0]) return {error:'Choose one of the supported Golden 100 countries',status:400};
-      const filled = await client.query('SELECT count(*)::int AS count FROM golden_seats WHERE country=$1',[country]);
-      if (filled.rows[0].count >= allocation.rows[0].total) return {error:`${country} allocation is full`,status:409};
-      const last = await client.query('SELECT COALESCE(max(seat_no),0)::int AS last FROM golden_seats');
-      const seatNo = Number(last.rows[0].last)+1;
-      if (seatNo > 100) return {error:'All 100 Golden seats are assigned',status:409};
-      const created = await client.query(`INSERT INTO golden_seats(seat_no,current_user_id,country,market,phone,member_status,guardian_name,guardian_contact)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,[seatNo,req.user.id,country,market,phone,status,guardianName,guardianContact]);
-      await client.query(`INSERT INTO golden_wallet_entries(seat_no,entry_type,amount,currency,status,memo,unlocked_at)
-        VALUES($1,'base',$2,'USD','available','Golden 100 base wallet value',now())`,[seatNo,GOLDEN_BASE_VALUE_USD]);
-      await log(req.user.email,`Claimed Golden ${String(seatNo).padStart(3,'0')} in ${country} / ${market}`,client);
-      return {seat:created.rows[0],name:user.rows[0].name};
+      const claimed=await claimGoldenSeat(client,{userId:req.user.id,country,market,phone,status,guardianName,guardianContact});
+      if(claimed.error)return claimed;
+      await log(req.user.email,`Claimed Golden ${String(claimed.seat.seat_no).padStart(3,'0')} in ${country} / ${market}`,client);
+      return {seat:claimed.seat,name:user.rows[0].name};
     });
     if (result.error) return res.status(result.status).json({error:result.error});
     res.status(201).json({seat:{number:result.seat.seat_no,label:`Golden ${String(result.seat.seat_no).padStart(3,'0')}`,country:result.seat.country,market:result.seat.market,name:result.name}});
   }));
 
   app.get('/api/admin/golden-100', adminGuard, wrap(async (req,res) => {
-    const [allocations,seats,totals,settings] = await Promise.all([
+    const [allocations,seats,totals,accountCounts,settings] = await Promise.all([
       query(`SELECT a.country,a.total,count(s.seat_no)::int AS filled FROM golden_country_allocations a
         LEFT JOIN golden_seats s ON s.country=a.country GROUP BY a.country,a.total
         ORDER BY CASE a.country WHEN 'Nigeria' THEN 1 WHEN 'Ghana' THEN 2 WHEN 'Kenya' THEN 3 WHEN 'South Africa' THEN 4 WHEN 'USA' THEN 5 WHEN 'UK' THEN 6 WHEN 'Canada' THEN 7 WHEN 'India' THEN 8 WHEN 'Philippines' THEN 9 WHEN 'Cameroon' THEN 10 WHEN 'Uganda' THEN 11 WHEN 'Brazil' THEN 12 ELSE 13 END`),
@@ -159,12 +147,18 @@ export default function goldenRoutes(app, overrides = {}) {
         (SELECT COALESCE(sum(amount),0) FROM golden_wallet_entries WHERE entry_type='golden_2_5' AND status='available' AND currency='USD') AS golden_2_5_unlocked,
         (SELECT COALESCE(sum(amount),0) FROM golden_wallet_entries WHERE status='pending' AND entry_type IN ('referral_5','golden_2_5') AND currency='USD')+
         (SELECT COALESCE(sum(amount),0) FROM member_wallet_entries WHERE status='pending' AND entry_type='referral_5') AS escrow_pending`),
+      query(`SELECT
+        (SELECT count(*)::int FROM users WHERE role IN ('buyer','seller')) AS member_accounts,
+        (SELECT count(*)::int FROM golden_wallet_entries WHERE entry_type='base' AND currency='USD') AS wallets_created,
+        (SELECT COALESCE(sum(amount),0) FROM golden_wallet_entries WHERE entry_type='base' AND currency='USD') AS wallet_value_issued`),
       query('SELECT ngn_per_usd FROM settings WHERE id=true')
     ]);
     const filled = seats.rows.length;
     res.set('Cache-Control','private, no-store');
     res.json({
-      total:100,filled,totalWalletsCreated:filled,totalValueUsd:100*GOLDEN_BASE_VALUE_USD,
+      total:100,filled,totalMemberAccounts:Number(accountCounts.rows[0]?.member_accounts||0),
+      totalWalletsCreated:Number(accountCounts.rows[0]?.wallets_created||0),
+      walletValueIssuedUsd:Number(accountCounts.rows[0]?.wallet_value_issued||0),totalValueUsd:100*GOLDEN_BASE_VALUE_USD,
       totalReferral5PaidUsd:Number(totals.rows[0]?.referral_5_paid||0),
       totalGolden2_5UnlockedUsd:Number(totals.rows[0]?.golden_2_5_unlocked||0),
       escrowPendingUsd:Number(totals.rows[0]?.escrow_pending||0),

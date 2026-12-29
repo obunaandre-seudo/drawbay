@@ -33,9 +33,11 @@ export default function AdminGolden100(){
     {error&&<p className="golden-error" role="alert">{error}</p>}{notice&&<p className="golden-success" role="status">{notice}</p>}
     {data&&<>
       <section className="golden-admin-metrics">
-        <article><span>Total Golden 100</span><strong>{data.filled} / {data.total}</strong><small>Assigned seats</small></article>
-        <article><span>Total wallets created</span><strong>{data.totalWalletsCreated}</strong><small>One wallet per assigned seat</small></article>
-        <article><span>Total base wallet value</span><strong>{usd(data.totalValueUsd)}</strong><small>{usd(1550)} per seat</small></article>
+        <article><span>Assigned Golden seats</span><strong>{data.filled} / {data.total}</strong><small>Counted from assigned seat records</small></article>
+        <article><span>Registered member accounts</span><strong>{data.totalMemberAccounts}</strong><small>Buyer and seller accounts in the site</small></article>
+        <article><span>Golden wallets created</span><strong>{data.totalWalletsCreated}</strong><small>Counted from base wallet ledger entries</small></article>
+        <article><span>Base wallet credits issued</span><strong>{usd(data.walletValueIssuedUsd)}</strong><small>{usd(1550)} per created wallet</small></article>
+        <article><span>Full 100 seat allocation value</span><strong>{usd(data.totalValueUsd)}</strong><small>100 seats × {usd(1550)} each</small></article>
         <article><span>Total 2.5% unlocked</span><strong>{usd(data.totalGolden2_5UnlockedUsd)}</strong><small>Automatically released after verified Paystack payment</small></article>
         <article><span>Total 5% paid</span><strong>{usd(data.totalReferral5PaidUsd)}</strong><small>USD referral credits across members</small></article>
         <article><span>Total in escrow pending</span><strong>{usd(data.escrowPendingUsd)}</strong><small>Referral credits awaiting payment confirmation</small></article>
