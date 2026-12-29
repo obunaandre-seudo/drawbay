@@ -20,7 +20,14 @@ const subscribe = (fn: () => void) => { subscribers.add(fn); return () => subscr
 export class ApiError extends Error {
   status: number;
   code?: string;
-  constructor(message: string, status: number, code?: string) { super(message); this.status = status; this.code = code; }
+  diagnosticStage?: string;
+  constructor(message: string, status: number, code?: string, diagnosticStage?: string) {
+    const diagnostics = [diagnosticStage && `stage: ${diagnosticStage}`, code && `code: ${code}`].filter(Boolean);
+    super(status === 503 && diagnostics.length ? `${message} (${diagnostics.join(', ')})` : message);
+    this.status = status;
+    this.code = code;
+    this.diagnosticStage = diagnosticStage;
+  }
 }
 export const apiAsset = (path:string) => `${apiBase.replace(/\/+$/,'')}${path.startsWith('/')?path:`/${path}`}`;
 
@@ -29,7 +36,12 @@ async function request<T = any>(path: string, init: RequestInit = {}): Promise<T
   if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type','application/json');
   const response = await fetch(`${apiBase}${path}`, { ...init, headers, credentials:'same-origin' });
   const body = response.status === 204 ? null : await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(body?.error || `Request failed (${response.status})`,response.status,body?.code);
+  if (!response.ok) throw new ApiError(
+    body?.error || `Request failed (${response.status})`,
+    response.status,
+    body?.code || body?.diagnosticCode,
+    body?.diagnosticStage
+  );
   return body as T;
 }
 
